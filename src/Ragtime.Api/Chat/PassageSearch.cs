@@ -18,10 +18,17 @@ public sealed partial class PassageSearch(
 
     public async Task<IReadOnlyList<Passage>> FindAsync(PassageQuery query, CancellationToken cancellationToken)
     {
-        var vector = new SqlVector<float>(await EmbedAsync(query.Text, cancellationToken));
+        var collectionIds = query.CollectionIds?.ToArray();
+        if (collectionIds is []) return [];
 
-        return await database.Chunks
-            .AsNoTracking()
+        var vector = new SqlVector<float>(await EmbedAsync(query.Text, cancellationToken));
+        var chunks = database.Chunks.AsNoTracking();
+        if (collectionIds is not null)
+        {
+            chunks = chunks.Where(chunk => collectionIds.Contains(chunk.Document!.CollectionId));
+        }
+
+        return await chunks
             .Where(chunk => chunk.Document!.Status == DocumentStatus.Ready
                 && chunk.Document.EmbeddingModel == settings.EmbeddingModel
                 && (query.IncludesEverySession

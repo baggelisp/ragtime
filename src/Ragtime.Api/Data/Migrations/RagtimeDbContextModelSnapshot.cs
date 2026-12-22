@@ -49,6 +49,36 @@ namespace Ragtime.Api.Data.Migrations
                     b.ToTable("Chunks");
                 });
 
+            modelBuilder.Entity("Ragtime.Api.Data.Entities.Collection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("[SessionId] IS NULL");
+
+                    b.HasIndex("SessionId", "Name")
+                        .IsUnique()
+                        .HasFilter("[SessionId] IS NOT NULL");
+
+                    b.ToTable("Collections");
+                });
+
             modelBuilder.Entity("Ragtime.Api.Data.Entities.Conversation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -82,6 +112,9 @@ namespace Ragtime.Api.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("CollectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -110,6 +143,8 @@ namespace Ragtime.Api.Data.Migrations
                         .HasColumnType("nvarchar(16)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CollectionId");
 
                     b.HasIndex("Status");
 
@@ -178,6 +213,15 @@ namespace Ragtime.Api.Data.Migrations
                     b.Navigation("Document");
                 });
 
+            modelBuilder.Entity("Ragtime.Api.Data.Entities.Document", b =>
+                {
+                    b.HasOne("Ragtime.Api.Data.Entities.Collection", null)
+                        .WithMany("Documents")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ragtime.Api.Data.Entities.DocumentContent", b =>
                 {
                     b.HasOne("Ragtime.Api.Data.Entities.Document", null)
@@ -194,6 +238,11 @@ namespace Ragtime.Api.Data.Migrations
                         .HasForeignKey("ConversationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Ragtime.Api.Data.Entities.Collection", b =>
+                {
+                    b.Navigation("Documents");
                 });
 
             modelBuilder.Entity("Ragtime.Api.Data.Entities.Conversation", b =>

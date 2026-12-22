@@ -7,6 +7,9 @@ export const useDeleteDocument = () => {
     return useMutation({
         mutationFn: (id: string) => DocumentsApi.remove(id),
         onSettled: () =>
-            queryClient.invalidateQueries({ queryKey: ['documents'] }),
+            Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['documents'] }),
+                queryClient.invalidateQueries({ queryKey: ['collections'] }),
+            ]),
     })
 }

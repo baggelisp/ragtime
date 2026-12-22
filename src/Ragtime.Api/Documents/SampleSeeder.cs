@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Ragtime.Api.Ai;
+using Ragtime.Api.Collections;
 using Ragtime.Api.Data;
 using Ragtime.Api.Data.Entities;
 
@@ -26,13 +27,19 @@ internal sealed class SampleSeeder(
             .ToListAsync(cancellationToken);
 
         database.Documents.RemoveRange(samples.Where(sample => !files.ContainsKey(sample.Name)));
+        await KeepSampleCollectionAsync(files.Count > 0, cancellationToken);
 
         foreach (var (name, path) in files)
         {
             var sample = samples.FirstOrDefault(candidate => candidate.Name == name);
             if (sample is null)
             {
-                sample = new Document { Name = name, CreatedAt = timeProvider.GetUtcNow() };
+                sample = new Document
+                {
+                    Name = name,
+                    CreatedAt = timeProvider.GetUtcNow(),
+                    CollectionId = Collection.SampleId,
+                };
                 database.Documents.Add(sample);
             }
             else if (!IsOutdated(sample))
@@ -51,6 +58,28 @@ internal sealed class SampleSeeder(
         }
 
         await database.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>The collection exists exactly while there are samples.</summary>
+    private async Task KeepSampleCollectionAsync(bool hasSamples, CancellationToken cancellationToken)
+    {
+        var collection = await database.Collections.SingleOrDefaultAsync(
+            candidate => candidate.Id == Collection.SampleId,
+            cancellationToken);
+
+        if (hasSamples && collection is null)
+        {
+            database.Collections.Add(new Collection
+            {
+                Id = Collection.SampleId,
+                Name = CollectionName.Sample,
+                CreatedAt = timeProvider.GetUtcNow(),
+            });
+        }
+        else if (!hasSamples && collection is not null)
+        {
+            database.Collections.Remove(collection);
+        }
     }
 
     /// <summary>

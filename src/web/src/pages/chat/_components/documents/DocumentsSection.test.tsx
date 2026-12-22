@@ -6,6 +6,7 @@ import DocumentsSection from './DocumentsSection'
 
 const DOCUMENT = {
     id: 'u1',
+    collectionId: 'c',
     name: 'notes.md',
     status: 'ready',
     failureCode: null,
@@ -25,7 +26,9 @@ const renderSection = () => {
     })
     render(
         <QueryClientProvider client={client}>
-            <DocumentsSection />
+            <DocumentsSection
+                selection={{ excludedIds: [], toggle: vi.fn() }}
+            />
         </QueryClientProvider>,
     )
 
@@ -38,7 +41,8 @@ describe('DocumentsSection', () => {
     beforeEach(() => {
         documents = [DOCUMENT]
         fetchMock.mockReset()
-        fetchMock.mockImplementation(async (_url, init) => {
+        fetchMock.mockImplementation(async (url, init) => {
+            if (url === '/api/collections') return Response.json([])
             if (init?.method === 'POST') return new Promise(() => {})
             if (init?.method === 'DELETE') {
                 documents = []

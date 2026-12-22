@@ -1,16 +1,20 @@
 import { ChevronDown, Library } from 'lucide-react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { CollectionSelection } from '../_hooks/useCollectionSelection'
 import { useDocuments } from '../_hooks/useDocuments'
 import { useToggle } from '../_hooks/useToggle'
 import DocumentsSection from './documents/DocumentsSection'
 import HistorySection from './history/HistorySection'
 
-type ChatSidebarProps = { conversationId: string | null }
+type ChatSidebarProps = {
+    conversationId: string | null
+    selection: CollectionSelection
+}
 
 const PANEL_ID = 'sidebar-panel'
 
-const ChatSidebar = ({ conversationId }: ChatSidebarProps) => {
+const ChatSidebar = ({ conversationId, selection }: ChatSidebarProps) => {
     const { t } = useTranslation()
     const documents = useDocuments()
     const panel = useToggle()
@@ -57,7 +61,7 @@ const ChatSidebar = ({ conversationId }: ChatSidebarProps) => {
                         conversationId={conversationId}
                         onSelect={handleSelect}
                     />
-                    <DocumentsSection />
+                    <DocumentsSection selection={selection} />
                 </div>
             </div>
         </aside>

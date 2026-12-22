@@ -9,6 +9,8 @@ import { HttpUtility } from '@/utils/HttpUtility'
 
 export type GetPassageParams = { documentId: string; chunkId: string }
 
+export type UploadParams = { file: File; collectionId: string | null }
+
 const DOCUMENTS_URL = '/api/documents'
 
 export class DocumentsApi {
@@ -18,9 +20,13 @@ export class DocumentsApi {
         return documentListSchema.parse(await response.json())
     }
 
-    static async upload(file: File): Promise<DocumentResponse> {
+    static async upload({
+        file,
+        collectionId,
+    }: UploadParams): Promise<DocumentResponse> {
         const body = new FormData()
         body.append('file', file)
+        if (collectionId) body.append('collectionId', collectionId)
         const response = await HttpUtility.request(DOCUMENTS_URL, {
             method: 'POST',
             body,

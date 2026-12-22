@@ -79,11 +79,13 @@ public sealed class IngestionRecoveryTests(SqlServerFixture sqlServer) : IAsyncL
     private Task<Guid> StoreUnqueuedAsync(int attempts) => _application.QueryDatabaseAsync(async database =>
     {
         var id = Guid.CreateVersion7();
+        var sessionId = Guid.NewGuid();
         database.Documents.Add(new Document
         {
+            CollectionId = await TestCollections.EnsureAsync(database, sessionId),
             Id = id,
             Name = "stored.txt",
-            SessionId = Guid.NewGuid(),
+            SessionId = sessionId,
             CreatedAt = _application.Time.GetUtcNow(),
             IngestionAttempts = attempts,
             Content = new DocumentContent { DocumentId = id, Bytes = "Cats purr."u8.ToArray() },

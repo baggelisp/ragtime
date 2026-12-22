@@ -38,6 +38,8 @@ internal static class ChatScenario
                 Status = stored.Status,
                 EmbeddingModel = stored.EmbeddingModel ?? currentModel,
                 CreatedAt = DateTimeOffset.UtcNow,
+                CollectionId = stored.CollectionId
+                    ?? await TestCollections.EnsureAsync(database, stored.SessionId),
             };
             document.Chunks.AddRange(stored.Texts.Select((text, index) => new Chunk
             {
@@ -54,8 +56,12 @@ internal static class ChatScenario
     public static Task<HttpResponseMessage> AskAsync(
         HttpClient client,
         string? question,
-        Guid? conversationId = null) =>
-        client.PostAsJsonAsync("/api/chat", new { question, conversationId }, TestContext.Current.CancellationToken);
+        Guid? conversationId = null,
+        Guid[]? collectionIds = null) =>
+        client.PostAsJsonAsync(
+            "/api/chat",
+            new { question, conversationId, collectionIds },
+            TestContext.Current.CancellationToken);
 
     public static async Task<IReadOnlyList<(string Name, JsonElement Data)>> ReadEventsAsync(
         HttpResponseMessage response)

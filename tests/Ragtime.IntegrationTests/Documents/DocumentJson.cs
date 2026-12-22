@@ -6,4 +6,5 @@ internal sealed record DocumentJson(
     string Status,
     string? FailureCode,
     DateTimeOffset CreatedAt,
-    bool IsSample);
+    bool IsSample,
+    Guid CollectionId = default);

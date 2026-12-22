@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 export const documentSchema = z.object({
     id: z.string(),
+    collectionId: z.string(),
     name: z.string(),
     status: z.enum(['processing', 'ready', 'failed']),
     failureCode: z.string().nullable(),

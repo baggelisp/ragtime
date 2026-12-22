@@ -7,6 +7,11 @@ public sealed class RagtimeDbContext(DbContextOptions<RagtimeDbContext> options)
 {
     private const int StatusMaxLength = 16;
 
+    // Names differ only when more than their case does, whatever the collation of the database is.
+    private const string CaseInsensitiveCollation = "Latin1_General_100_CI_AS_SC";
+
+    public DbSet<Collection> Collections => Set<Collection>();
+
     public DbSet<Document> Documents => Set<Document>();
 
     public DbSet<DocumentContent> DocumentContents => Set<DocumentContent>();
@@ -19,6 +24,26 @@ public sealed class RagtimeDbContext(DbContextOptions<RagtimeDbContext> options)
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Collection>(collection =>
+        {
+            collection.Property(entity => entity.Id).ValueGeneratedNever();
+            collection.Property(entity => entity.Name)
+                .HasMaxLength(Collection.NameMaxLength)
+                .UseCollation(CaseInsensitiveCollation);
+            collection.HasIndex(entity => new { entity.SessionId, entity.Name })
+                .IsUnique()
+                .HasFilter("[SessionId] IS NOT NULL");
+            collection.HasIndex(entity => entity.Name)
+                .IsUnique()
+                .HasFilter("[SessionId] IS NULL");
+
+            // Restricted, so that no cleanup can ever take documents along with a collection.
+            collection.HasMany(entity => entity.Documents)
+                .WithOne()
+                .HasForeignKey(document => document.CollectionId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<Document>(document =>
         {
             document.Property(entity => entity.Id).ValueGeneratedNever();

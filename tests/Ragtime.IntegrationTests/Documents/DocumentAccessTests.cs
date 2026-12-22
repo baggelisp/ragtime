@@ -99,6 +99,7 @@ public sealed class DocumentAccessTests(SqlServerFixture sqlServer) : IAsyncLife
         var document = new Document
         {
             Name = name,
+            CollectionId = await TestCollections.EnsureAsync(database, sessionId: null),
             Status = DocumentStatus.Ready,
             CreatedAt = _application.Time.GetUtcNow(),
         };
