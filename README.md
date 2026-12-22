@@ -136,8 +136,11 @@ and closing the request cancels the model call.
 padded with zeros to 1536 dimensions. That leaves cosine distance unchanged and
 avoids a schema per model.
 
-**Citations are checked.** A source is shown only if the answer refers to a
-passage it was really given. Invented numbers stay plain text.
+**Citations are checked.** Small models often quote one passage and write the
+number of another. While the answer streams, the words of each claim are compared
+with the passages, and a number that clearly points at the wrong one is corrected.
+A claim in the model's own words keeps its number. Numbers of passages that do not
+exist stay plain text.
 
 **The agent cannot widen its own reach.** Its three tools only read, and take
 nothing but what to look for. Whose documents and which collections they search is

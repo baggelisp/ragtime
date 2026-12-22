@@ -64,6 +64,7 @@ public sealed partial class AnswerStream(
         var (updates, hasUpdate, usage) = started;
         await using var ownedUpdates = updates;
         var answer = new StringBuilder();
+        var citations = new CitationCorrector(request.Passages);
         var hasFailed = false;
 
         // Enumerated by hand, because an iterator cannot yield from inside a try with a catch.
@@ -71,7 +72,7 @@ public sealed partial class AnswerStream(
         {
             usage = DecideUsageOrNull(updates.Current) ?? usage;
 
-            var token = updates.Current.Text;
+            var token = citations.Push(updates.Current.Text);
             if (token.Length > 0)
             {
                 answer.Append(token);
@@ -93,6 +94,13 @@ public sealed partial class AnswerStream(
                 hasFailed = true;
                 break;
             }
+        }
+
+        var rest = citations.Finish();
+        if (!hasFailed && rest.Length > 0)
+        {
+            answer.Append(rest);
+            yield return ChatEvents.Token(rest);
         }
 
         var text = answer.ToString();

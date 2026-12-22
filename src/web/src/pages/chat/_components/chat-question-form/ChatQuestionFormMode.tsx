@@ -8,7 +8,6 @@ type ChatQuestionFormModeProps = { modeControl: ModeControl }
 const ChatQuestionFormMode = ({ modeControl }: ChatQuestionFormModeProps) => {
     const { t } = useTranslation()
     const hintId = `${QUESTION_FIELD_ID}-mode-hint`
-    const isAgent = modeControl.mode === 'agent'
 
     return (
         <div className="flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-1">
@@ -27,11 +26,10 @@ const ChatQuestionFormMode = ({ modeControl }: ChatQuestionFormModeProps) => {
                     modeControl={modeControl}
                 />
             </fieldset>
-            {/* On a phone the line shows only once it matters. */}
+            {/* Always in sight, so choosing a mode moves nothing. */}
             <p
                 id={hintId}
-                data-selected={isAgent}
-                className="hidden min-w-0 flex-1 basis-52 text-xs text-muted data-[selected=true]:block md:block"
+                className="min-w-0 flex-1 basis-52 text-xs text-muted"
             >
                 {t('mode.agentHint')}
             </p>

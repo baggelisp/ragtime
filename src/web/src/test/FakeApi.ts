@@ -40,7 +40,12 @@ export class FakeApi {
             if (this.chatRefusal && isAgent) {
                 return Response.json(
                     { code: this.chatRefusal },
-                    { status: 409 },
+                    {
+                        status:
+                            this.chatRefusal === 'agent_rate_limited'
+                                ? 429
+                                : 409,
+                    },
                 )
             }
 

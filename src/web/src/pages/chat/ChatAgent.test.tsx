@@ -53,6 +53,14 @@ const tool = ({ id, status, name, detail }: ToolParams) => ({
     detail: detail ?? null,
 })
 
+const getAnnouncement = () => document.querySelector('main [role="status"]')
+
+const searching = (id: string, detail: string) =>
+    tool({ id, status: 'started', name: 'search_documents', detail })
+
+const searched = (id: string, detail: string) =>
+    tool({ id, status: 'finished', name: 'search_documents', detail })
+
 const askAsAgent = async (question: string) => {
     const { user } = open()
     await user.click(getMode('Agent'))
@@ -79,7 +87,8 @@ describe('agent mode', () => {
 
         expect(getMode('Answer')).toBeChecked()
         expect(getMode('Agent')).toHaveAccessibleDescription(
-            /Searches several times and can summarise whole documents\. Slower\./,
+            // It names its mode: it is in sight while Answer is chosen too.
+            /^Agent mode searches several times and can summarise whole documents\. Slower\.$/,
         )
         await user.type(getField(), 'Why?{Enter}')
         await latestStream(1)
@@ -203,9 +212,9 @@ describe('agent mode', () => {
             ),
         )
 
-        expect(
-            await screen.findByText('Searching for “<img src=x> & [1]”'),
-        ).toBeVisible()
+        await waitFor(() =>
+            expect(readSteps()).toEqual(['Searching for “<img src=x> & [1]”']),
+        )
         expect(document.querySelector('main img')).toBeNull()
     })
 
@@ -250,5 +259,117 @@ describe('agent mode', () => {
         await latestStream(1)
 
         expect(readModes()).toEqual(['agent'])
+    })
+
+    it('offers Answer mode when the agent turns are used up', async () => {
+        api.chatRefusal = 'agent_rate_limited'
+        const user = await askAsAgent('Why?')
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Agent mode has no turns left for now.',
+        )
+        expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+        await user.click(
+            screen.getByRole('button', { name: 'Ask again in Answer mode' }),
+        )
+        await latestStream(1)
+
+        expect(readModes()).toEqual(['agent', 'answer'])
+        expect(getMode('Answer')).toBeChecked()
+    })
+
+    it('announces the current step, one at a time', async () => {
+        await askAsAgent('Why?')
+        const stream = await latestStream(1)
+        expect(getAnnouncement()).toHaveTextContent(/^Writing the answer$/)
+
+        act(() => stream.send('tool', searching('1', 'fines')))
+        await waitFor(() =>
+            expect(getAnnouncement()).toHaveTextContent(
+                /^Searching for “fines”$/,
+            ),
+        )
+
+        act(() => {
+            stream.send('tool', searched('1', 'fines'))
+            stream.send('tool', searching('2', 'penalties'))
+        })
+        await waitFor(() =>
+            expect(getAnnouncement()).toHaveTextContent(
+                /^Searching for “penalties”$/,
+            ),
+        )
+
+        act(() => stream.send('tool', searched('2', 'penalties')))
+        await waitFor(() =>
+            expect(getAnnouncement()).toHaveTextContent(
+                /^Searched for “penalties”$/,
+            ),
+        )
+
+        act(() => stream.send('token', { text: 'Large.' }))
+        await waitFor(() =>
+            expect(getAnnouncement()).toHaveTextContent(/^Writing the answer$/),
+        )
+    })
+
+    it('leaves an open step at rest after Stop', async () => {
+        const user = await askAsAgent('Why?')
+        const stream = await latestStream(1)
+        act(() => stream.send('tool', searching('1', 'fines')))
+        await screen.findByRole('list', { name: 'Steps' })
+
+        await user.click(screen.getByRole('button', { name: 'Stop' }))
+        await user.click(screen.getByText('1 step'))
+
+        expect(readSteps()).toEqual(['Searching for “fines”'])
+        expect(
+            document.querySelector('main [class*="animate-spin"]'),
+        ).toBeNull()
+        expect(getAnnouncement()).toHaveTextContent(/^Answer stopped$/)
+    })
+
+    it('clears the steps when the question is asked again', async () => {
+        const user = await askAsAgent('Why?')
+        const stream = await latestStream(1)
+        act(() => {
+            stream.send('tool', searched('1', 'fines'))
+            stream.send('error', { code: 'agent_limit_reached' })
+            stream.close()
+        })
+        await screen.findByText('1 step')
+
+        await user.click(screen.getByRole('button', { name: 'Try again' }))
+        await latestStream(2)
+
+        expect(screen.queryByText('1 step')).toBeNull()
+        expect(screen.queryByRole('list', { name: 'Steps' })).toBeNull()
+    })
+
+    it('keeps the steps of each question apart', async () => {
+        const user = await askAsAgent('First?')
+        const first = await latestStream(1)
+        act(() => {
+            first.send('tool', searched('1', 'fines'))
+            first.send('done', DONE)
+            first.close()
+        })
+        await screen.findByText('1 step')
+
+        await user.type(getField(), 'Second?{Enter}')
+        const second = await latestStream(2)
+        // The server counts calls anew for every question.
+        act(() => second.send('tool', searching('1', 'penalties')))
+
+        const conversation = screen.getByRole('list', { name: 'Conversation' })
+        await within(conversation).findByText('Searching for “penalties”')
+        const [earlier, later] = within(conversation).getAllByRole('list', {
+            name: 'Steps',
+            hidden: true,
+        })
+        expect(earlier).toHaveTextContent('Searched for “fines”')
+        expect(earlier).not.toHaveTextContent('penalties')
+        expect(later).toHaveTextContent('Searching for “penalties”')
+        expect(later).not.toHaveTextContent('fines')
     })
 })
