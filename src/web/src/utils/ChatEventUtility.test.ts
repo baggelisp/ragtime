@@ -35,9 +35,9 @@ describe('ChatEventUtility.decode', () => {
         expect(
             ChatEventUtility.decode({
                 event: 'done',
-                data: '{"usage":{"promptTokens":0,"completionTokens":null}}',
+                data: '{"conversationId":"c","usage":{"promptTokens":0,"completionTokens":null}}',
             }),
-        ).toEqual({ type: 'done' })
+        ).toEqual({ type: 'done', conversationId: 'c' })
         expect(
             ChatEventUtility.decode({
                 event: 'error',

@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
 import { ChatStreamDouble } from '@/test/ChatStreamDouble'
 
-const DONE = { usage: { promptTokens: 1, completionTokens: 1 } }
+const DONE = {
+    conversationId: 'c1',
+    usage: { promptTokens: 1, completionTokens: 1 },
+}
 
 let streams: ChatStreamDouble[] = []
 const fetchMock =
@@ -44,6 +47,7 @@ describe('streaming an answer', () => {
     })
 
     afterEach(() => {
+        window.history.replaceState(null, '', '/')
         onlineManager.setOnline(true)
         vi.unstubAllGlobals()
     })
@@ -108,7 +112,8 @@ describe('streaming an answer', () => {
         await latestStream(3)
 
         expect(fetchMock.mock.calls.at(-1)?.[1]?.body).toBe(
-            '{"question":"First?"}',
+            // The second answer started a conversation, so the retry joins it.
+            '{"question":"First?","conversationId":"c1"}',
         )
         expect(screen.getByText('Writing the answer')).toBeInTheDocument()
         expect(getField()).toHaveFocus()

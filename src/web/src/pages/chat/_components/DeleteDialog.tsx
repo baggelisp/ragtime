@@ -1,51 +1,49 @@
 import { useTranslation } from 'react-i18next'
-import type { DocumentResponse } from '@/schemas/document.schema'
-import ModalDialog from '../ModalDialog'
+import ModalDialog from './ModalDialog'
 
-type DocumentsDeleteDialogProps = {
-    target: DocumentResponse | null
+type DeleteDialogProps = {
+    title: string
+    /** What is about to go. Null keeps the dialog away. */
+    body: string | null
     onClose: () => void
-    onConfirm: (target: DocumentResponse) => void
+    onConfirm: () => void
 }
 
 const TITLE_ID = 'delete-title'
 
-const DocumentsDeleteDialog = ({
-    target,
+const DeleteDialog = ({
+    title,
+    body,
     onClose,
     onConfirm,
-}: DocumentsDeleteDialogProps) => {
+}: DeleteDialogProps) => {
     const { t } = useTranslation()
 
-    if (!target) return null
-
-    const handleConfirm = () => onConfirm(target)
+    if (!body) return null
 
     return (
         <ModalDialog titleId={TITLE_ID} onClose={onClose}>
             <h2 id={TITLE_ID} className="font-serif text-xl font-bold">
-                {t('documents.deleteTitle')}
+                {title}
             </h2>
-            <p className="break-words">
-                {t('documents.deleteBody', { name: target.name })}
-            </p>
+            <p className="break-words">{body}</p>
             <form method="dialog" className="flex flex-wrap justify-end gap-3">
                 <button
                     type="submit"
                     className="min-h-10 rounded-full border border-field px-5 text-sm font-semibold"
                 >
-                    {t('documents.cancel')}
+                    {t('common.cancel')}
                 </button>
                 <button
                     type="submit"
-                    onClick={handleConfirm}
+                    onClick={onConfirm}
                     className="min-h-10 rounded-full bg-danger px-5 text-sm font-semibold text-paper"
                 >
-                    {t('documents.deleteConfirm')}
+                    {t('common.delete')}
                 </button>
             </form>
         </ModalDialog>
     )
 }
 
-export default DocumentsDeleteDialog
+export default DeleteDialog

@@ -24,6 +24,15 @@ describe('ErrorUtility', () => {
         )
     })
 
+    it('knows the conversation codes', () => {
+        expect(ErrorUtility.decideMessageKey('conversation_not_found')).toBe(
+            'errors.conversationNotFound',
+        )
+        expect(ErrorUtility.decideMessageKey('conversation_full')).toBe(
+            'errors.conversationFull',
+        )
+    })
+
     it('has a text in both languages for every code', () => {
         const keys = [
             ...ERROR_MESSAGE_KEYS.values(),

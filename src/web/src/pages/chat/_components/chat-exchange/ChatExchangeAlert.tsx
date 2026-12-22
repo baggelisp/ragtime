@@ -1,9 +1,8 @@
-import { RotateCcw, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { QUESTION_FIELD_ID } from '@/constants/element.constant'
 import { ErrorUtility } from '@/utils/ErrorUtility'
 import type { Exchange } from '../../_hooks/chat.reducer'
-import { useFocusRescue } from '../../_hooks/useFocusRescue'
+import ChatExchangeAction from './ChatExchangeAction'
 
 type ChatExchangeAlertProps = {
     exchange: Exchange
@@ -12,10 +11,7 @@ type ChatExchangeAlertProps = {
 
 const ChatExchangeAlert = ({ exchange, onRetry }: ChatExchangeAlertProps) => {
     const { t } = useTranslation()
-    const rescueRef = useFocusRescue(QUESTION_FIELD_ID)
     const message = t(ErrorUtility.decideMessageKey(exchange.errorCode))
-
-    const handleRetry = () => onRetry(exchange)
 
     if (exchange.status !== 'failed') return null
 
@@ -31,15 +27,7 @@ const ChatExchangeAlert = ({ exchange, onRetry }: ChatExchangeAlertProps) => {
                 />
                 {message}
             </p>
-            <button
-                ref={rescueRef}
-                type="button"
-                onClick={handleRetry}
-                className="flex min-h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent"
-            >
-                <RotateCcw aria-hidden="true" className="size-4" />
-                {t('chat.retry')}
-            </button>
+            <ChatExchangeAction exchange={exchange} onRetry={onRetry} />
         </div>
     )
 }

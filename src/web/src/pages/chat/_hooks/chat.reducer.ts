@@ -1,4 +1,5 @@
 import type { Citation } from '@/schemas/chat.schema'
+import type { Conversation } from '@/schemas/conversation.schema'
 
 export type ExchangeStatus = 'streaming' | 'done' | 'stopped' | 'failed'
 
@@ -12,6 +13,8 @@ export type Exchange = {
 }
 
 export type ChatState = {
+    /** Null until the first answer of a new conversation is finished. */
+    conversationId: string | null
     exchanges: Exchange[]
     /** The exchange whose answer started last: a retry can be an older one. */
     latestId: string | null
@@ -21,14 +24,29 @@ export type ChatAction =
     | { type: 'asked'; id: string; question: string }
     | { type: 'tokenReceived'; id: string; text: string }
     | { type: 'citationReceived'; id: string; citation: Citation }
-    | { type: 'completed'; id: string }
+    | { type: 'completed'; id: string; conversationId: string }
     | { type: 'failed'; id: string; code: string }
     | { type: 'stopped'; id: string }
     | { type: 'retried'; id: string }
 
 export const INITIAL_CHAT_STATE: ChatState = {
+    conversationId: null,
     exchanges: [],
     latestId: null,
+}
+
+export const createChatState = (stored: Conversation | null): ChatState => {
+    if (!stored) return INITIAL_CHAT_STATE
+
+    return {
+        conversationId: stored.id,
+        exchanges: stored.exchanges.map((exchange) => ({
+            ...exchange,
+            status: 'done',
+            errorCode: null,
+        })),
+        latestId: null,
+    }
 }
 
 const createExchange = (id: string, question: string): Exchange => ({
@@ -74,12 +92,22 @@ export const chatReducer = (
         const exchange = createExchange(action.id, action.question)
 
         return {
+            conversationId: state.conversationId,
             exchanges: [...state.exchanges, exchange],
             latestId: action.id,
         }
     }
 
+    // A stopped or failed exchange is not stored, so its late `done` names nothing.
+    const isStored =
+        action.type === 'completed'
+        && state.exchanges.some(
+            (exchange) =>
+                exchange.id === action.id && exchange.status === 'streaming',
+        )
+
     return {
+        conversationId: isStored ? action.conversationId : state.conversationId,
         latestId: action.type === 'retried' ? action.id : state.latestId,
         exchanges: state.exchanges.map((exchange) =>
             exchange.id === action.id

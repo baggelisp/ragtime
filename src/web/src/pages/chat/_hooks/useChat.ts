@@ -3,30 +3,47 @@ import { useEffect, useReducer, useRef } from 'react'
 import { ChatApi } from '@/api/ChatApi'
 import { ERROR_CODES } from '@/constants/errorCode.constant'
 import type { ChatEvent } from '@/schemas/chat.schema'
+import type { Conversation } from '@/schemas/conversation.schema'
 import { ChatEventUtility } from '@/utils/ChatEventUtility'
 import { HttpUtility } from '@/utils/HttpUtility'
 import {
     chatReducer,
-    INITIAL_CHAT_STATE,
+    createChatState,
     type ChatAction,
     type Exchange,
 } from './chat.reducer'
 
-type StreamVariables = { id: string; question: string; signal: AbortSignal }
+type StreamVariables = {
+    id: string
+    question: string
+    conversationId: string | null
+    signal: AbortSignal
+}
 
-export const useChat = () => {
-    const [state, dispatch] = useReducer(chatReducer, INITIAL_CHAT_STATE)
+type UseChatParams = {
+    stored: Conversation | null
+    onAnswered: (conversationId: string) => void
+}
+
+export const useChat = ({ stored, onAnswered }: UseChatParams) => {
+    const [state, dispatch] = useReducer(chatReducer, stored, createChatState)
     const controllerRef = useRef<AbortController | null>(null)
     const isStreaming = state.exchanges.some(
         (exchange) => exchange.status === 'streaming',
     )
 
     const stream = useMutation({
-        mutationFn: async ({ id, question, signal }: StreamVariables) => {
-            for await (const sseEvent of ChatApi.ask({ question, signal })) {
+        mutationFn: async ({ id, ...request }: StreamVariables) => {
+            for await (const sseEvent of ChatApi.ask(request)) {
+                // Left or stopped: nothing more belongs on this screen.
+                if (request.signal.aborted) return
+
                 const event = ChatEventUtility.decode(sseEvent)
                 const action = decideAction({ event, id })
                 if (action) dispatch(action)
+                if (action?.type === 'completed') {
+                    onAnswered(action.conversationId)
+                }
             }
             // Ignored after `done` or `error`: only a cut off stream is still open.
             dispatch({
@@ -51,7 +68,12 @@ export const useChat = () => {
     const start = (id: string, question: string) => {
         const controller = new AbortController()
         controllerRef.current = controller
-        stream.mutate({ id, question, signal: controller.signal })
+        stream.mutate({
+            id,
+            question,
+            conversationId: state.conversationId,
+            signal: controller.signal,
+        })
     }
 
     const ask = (question: string) => {
@@ -102,7 +124,11 @@ const decideAction = ({ event, id }: DecideActionParams): ChatAction | null => {
         case 'citation':
             return { type: 'citationReceived', id, citation: event.citation }
         case 'done':
-            return { type: 'completed', id }
+            return {
+                type: 'completed',
+                id,
+                conversationId: event.conversationId,
+            }
         case 'error':
             return { type: 'failed', id, code: event.code }
         default:

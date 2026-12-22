@@ -18,7 +18,6 @@
         "readyCount_one": "{{count}} ready",
         "readyCount_other": "{{count}} ready",
         "loading": "Loading documents",
-        "retry": "Try again",
         "sample": "Sample",
         "processing": "Processing",
         "ready": "Ready",
@@ -30,9 +29,7 @@
         "uploading_other": "Uploading {{count}} files",
         "privacy": "Only you see your files. They are deleted after 24 hours.",
         "deleteTitle": "Delete this document?",
-        "deleteBody": "{{name}} will be removed and can no longer be searched.",
-        "deleteConfirm": "Delete",
-        "cancel": "Cancel"
+        "deleteBody": "{{name}} will be removed and can no longer be searched."
     },
     "empty": {
         "kicker": "Try it on the EU AI Act, already loaded",
@@ -88,7 +85,6 @@
         "source": "Source {{index}}",
         "number": "Passage {{number}} of the document",
         "loading": "Loading the passage",
-        "retry": "Try again",
         "close": "Close"
     },
     "errors": {
@@ -108,14 +104,32 @@
         "tooManyFiles": "You can keep up to 5 files. Delete one first.",
         "sampleReadOnly": "Sample documents cannot be deleted.",
         "documentNotFound": "This document no longer exists.",
-        "passageNotFound": "This passage is no longer available. The document may have been deleted.",
+        "passageNotFound": "This source was deleted, so its passage can no longer be shown.",
         "modelUnavailable": "The model cannot be reached right now. Try again in a moment.",
-        "crossSiteRequest": "The request was refused because it did not come from this site. Reload the page and try again."
+        "crossSiteRequest": "The request was refused because it did not come from this site. Reload the page and try again.",
+        "conversationNotFound": "This conversation no longer exists. It may have been deleted.",
+        "conversationFull": "This conversation is full. Start a new question to go on."
     },
     "failures": {
         "noTextFound": "No text found. A scanned PDF has only images.",
         "fileUnreadable": "The file could not be read.",
         "documentTooLong": "The document has too much text.",
         "ingestionFailed": "The file could not be processed."
+    },
+    "common": {
+        "retry": "Try again",
+        "cancel": "Cancel",
+        "delete": "Delete"
+    },
+    "sidebar": {
+        "title": "History and documents"
+    },
+    "history": {
+        "title": "History",
+        "newQuestion": "New question",
+        "loading": "Loading the conversation",
+        "delete": "Delete {{title}}",
+        "deleteTitle": "Delete this conversation?",
+        "deleteBody": "“{{title}}” and its answers will be removed."
     }
 }

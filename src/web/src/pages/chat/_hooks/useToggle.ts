@@ -5,5 +5,7 @@ export const useToggle = () => {
 
     const toggle = () => setIsOn((current) => !current)
 
-    return { isOn, toggle }
+    const close = () => setIsOn(false)
+
+    return { isOn, toggle, close }
 }

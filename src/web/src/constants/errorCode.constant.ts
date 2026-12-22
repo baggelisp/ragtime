@@ -3,6 +3,9 @@ export const ERROR_CODES = {
     unknown: 'unknown',
     streamInterrupted: 'stream_interrupted',
     rateLimited: 'rate_limited',
+    passageNotFound: 'passage_not_found',
+    conversationNotFound: 'conversation_not_found',
+    conversationFull: 'conversation_full',
     fileEmpty: 'file_empty',
     fileTypeNotSupported: 'file_type_not_supported',
     fileTooLarge: 'file_too_large',
@@ -28,6 +31,8 @@ const ERROR_KEYS_BY_CODE = {
     passage_not_found: 'errors.passageNotFound',
     model_unavailable: 'errors.modelUnavailable',
     cross_site_request: 'errors.crossSiteRequest',
+    conversation_not_found: 'errors.conversationNotFound',
+    conversation_full: 'errors.conversationFull',
 } as const
 
 const FAILURE_KEYS_BY_CODE = {
