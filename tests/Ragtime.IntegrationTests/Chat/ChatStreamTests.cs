@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Ragtime.Api.Data.Entities;
 using Ragtime.IntegrationTests.Infrastructure;
@@ -100,6 +101,25 @@ public sealed class ChatStreamTests(SqlServerFixture sqlServer) : IAsyncLifetime
             .Select(item => item.Data.GetProperty("documentName").GetString())
             .Order();
         Assert.Equal(["own.pdf", "sample.pdf"], cited);
+    }
+
+    // A content filter, for example, can end a stream before any word.
+    [Theory]
+    [InlineData("")]
+    [InlineData("  \n ")]
+    public async Task Fails_an_answer_without_any_text_and_stores_nothing(string answer)
+    {
+        var (visitor, sessionId) = await ChatScenario.CreateVisitorAsync(_application);
+        await ChatScenario.StoreDocumentAsync(_application, new StoredDocument("act.pdf", sessionId, Question));
+        _application.ChatClient.Answer = answer;
+
+        using var response = await ChatScenario.AskAsync(visitor, Question);
+        var events = await ChatScenario.ReadEventsAsync(response);
+
+        Assert.Equal("error", events[^1].Name);
+        Assert.Equal("generation_failed", events[^1].Data.GetProperty("code").GetString());
+        Assert.DoesNotContain(events, item => item.Name is "citation" or "done");
+        Assert.Equal(0, await _application.QueryDatabaseAsync(database => database.Conversations.CountAsync()));
     }
 
     [Fact]

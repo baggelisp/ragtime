@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Ragtime.Api.Collections;
+using Ragtime.Api.Conversations;
 using Ragtime.Api.Data;
 
 namespace Ragtime.Api.Documents;
@@ -36,14 +37,22 @@ internal sealed partial class ExpiredDocumentCleanup(
 
             var database = scope.ServiceProvider.GetRequiredService<RagtimeDbContext>();
 
-            await database.Documents
-                .Where(document => document.SessionId != null && document.CreatedAt < oldestKept)
+            await database.Conversations
+                .Where(conversation => conversation.CreatedAt < oldestKept)
                 .ExecuteDeleteAsync(cancellationToken);
+            var expired = database.Documents
+                .Where(document => document.SessionId != null && document.CreatedAt < oldestKept);
+            var sessionIds = await expired
+                .Select(document => document.SessionId!.Value)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            await expired.ExecuteDeleteAsync(cancellationToken);
+            foreach (var sessionId in sessionIds)
+            {
+                await CitationPreviews.DropDeletedAsync(database, sessionId, cancellationToken);
+            }
             await scope.ServiceProvider.GetRequiredService<CollectionStore>()
                 .DeleteEmptyAsync(oldestKept, cancellationToken);
-            await database.Conversations
-                .Where(conversation => conversation.UpdatedAt < oldestKept)
-                .ExecuteDeleteAsync(cancellationToken);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {

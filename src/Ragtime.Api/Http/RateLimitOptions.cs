@@ -32,4 +32,26 @@ public sealed class RateLimitOptions
     /// </summary>
     [Range(0, 5)]
     public int TrustedProxies { get; set; }
+
+    /// <summary>Questions one address may ask in a day, in the web app and over MCP together.</summary>
+    [Range(1, int.MaxValue)]
+    public int QuestionsPerDay { get; set; } = 50;
+
+    /// <summary>Uploads one address may make in a day.</summary>
+    [Range(1, int.MaxValue)]
+    public int UploadsPerDay { get; set; } = 20;
+
+    [Range(1, int.MaxValue)]
+    public int CollectionsPerHour { get; set; } = 20;
+
+    /// <summary>MCP tool calls of one address, also those that reach no model.</summary>
+    [Range(1, int.MaxValue)]
+    public int McpToolCallsPerHour { get; set; } = 200;
+
+    /// <summary>Every request under /api. The front end polls while a document is processing.</summary>
+    [Range(1, int.MaxValue)]
+    public int ApiRequestsPerMinute { get; set; } = 600;
+
+    [Range(1, int.MaxValue)]
+    public int McpRequestsPerMinute { get; set; } = 300;
 }

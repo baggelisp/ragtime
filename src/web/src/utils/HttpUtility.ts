@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ERROR_CODES } from '@/constants/errorCode.constant'
 import { ApiError } from '@/api/ApiError'
+import { SessionUtility } from '@/utils/SessionUtility'
 
 const problemSchema = z.object({ code: z.string() })
 const TOO_MANY_REQUESTS = 429
@@ -31,7 +32,7 @@ export class HttpUtility {
         init: RequestInit,
     ): Promise<Response> {
         try {
-            return await fetch(url, init)
+            return await SessionUtility.send(() => fetch(url, init))
         } catch (error) {
             if (init.signal?.aborted) throw error
 

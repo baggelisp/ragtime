@@ -95,7 +95,9 @@ public sealed partial class AnswerStream(
             }
         }
 
-        if (hasFailed)
+        var text = answer.ToString();
+        // A content filter, for example, can end a stream without a word. There is no answer to keep then.
+        if (hasFailed || string.IsNullOrWhiteSpace(text))
         {
             yield return ChatEvents.Error(FailedCode);
             yield break;
@@ -109,7 +111,7 @@ public sealed partial class AnswerStream(
                     request.SessionId,
                     request.ConversationId,
                     request.Question,
-                    answer.ToString(),
+                    text,
                     request.Passages,
                     usage),
                 cancellationToken);
