@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using Microsoft.AspNetCore.TestHost;
@@ -57,7 +56,7 @@ public sealed class ChatFailureTests(SqlServerFixture sqlServer) : IAsyncLifetim
     [InlineData(false)]
     public async Task Answers_502_when_a_model_fails_before_the_answer_starts(bool embeddingFails)
     {
-        using var log = new ErrorMessages();
+        using var log = new ErrorLog();
         await using var application = _application.WithWebHostBuilder(builder => builder.ConfigureTestServices(
             services => services.AddSingleton<ILoggerProvider>(log)));
         using var visitor = application.CreateClient();
@@ -85,28 +84,5 @@ public sealed class ChatFailureTests(SqlServerFixture sqlServer) : IAsyncLifetim
     private sealed class UnsizedStream(byte[] bytes) : MemoryStream(bytes)
     {
         public override bool CanSeek => false;
-    }
-
-    private sealed class ErrorMessages : ILoggerProvider, ILogger
-    {
-        public ConcurrentQueue<string> Messages { get; } = new();
-
-        public ILogger CreateLogger(string categoryName) => this;
-
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
-
-        public void Log<TState>(
-            LogLevel logLevel,
-            EventId eventId,
-            TState state,
-            Exception? exception,
-            Func<TState, Exception?, string> formatter)
-        {
-            if (IsEnabled(logLevel)) Messages.Enqueue($"{formatter(state, exception)} {exception}");
-        }
-
-        public void Dispose() { }
     }
 }
