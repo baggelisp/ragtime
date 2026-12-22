@@ -1,6 +1,118 @@
 {
     "app": {
         "name": "ragtime",
-        "tagline": "Chat with your documents"
+        "tagline": "Chat with your documents",
+        "documentTitle": "ragtime: chat with your documents",
+        "skipToChat": "Skip to the question box"
+    },
+    "header": {
+        "language": "Language",
+        "english": "English",
+        "greek": "Ελληνικά",
+        "modelReady": "Answering model: {{model}} ({{provider}})",
+        "modelPreparing": "Downloading model",
+        "modelUnavailable": "Model unavailable"
+    },
+    "documents": {
+        "title": "Documents",
+        "readyCount_one": "{{count}} ready",
+        "readyCount_other": "{{count}} ready",
+        "loading": "Loading documents",
+        "retry": "Try again",
+        "sample": "Sample",
+        "processing": "Processing",
+        "ready": "Ready",
+        "failed": "Failed",
+        "delete": "Delete {{name}}",
+        "uploadTitle": "Add your own",
+        "uploadHint": "Drop files here or choose them. PDF, DOCX, MD or TXT, up to 10 MB each, 5 files.",
+        "uploading_one": "Uploading {{count}} file",
+        "uploading_other": "Uploading {{count}} files",
+        "privacy": "Only you see your files. They are deleted after 24 hours.",
+        "deleteTitle": "Delete this document?",
+        "deleteBody": "{{name}} will be removed and can no longer be searched.",
+        "deleteConfirm": "Delete",
+        "cancel": "Cancel"
+    },
+    "empty": {
+        "kicker": "Try it on the EU AI Act, already loaded",
+        "titleStart": "Ask the document.",
+        "titleMark": "Check the source.",
+        "lead": "Every answer points to the exact passages it came from. Open a number and read the original yourself.",
+        "examples": "Example questions",
+        "stepAsk": "Ask in your own words",
+        "stepRead": "Read the answer as it is written",
+        "stepCheck": "Open a numbered source to check it"
+    },
+    "examples": {
+        "prohibited": {
+            "topic": "Prohibited practices",
+            "question": "Which uses of AI are banned outright?"
+        },
+        "highRisk": {
+            "topic": "High risk",
+            "question": "When is an AI system considered high-risk?"
+        },
+        "transparency": {
+            "topic": "Transparency",
+            "question": "What must a chatbot tell the people who use it?"
+        },
+        "fines": {
+            "topic": "Penalties",
+            "question": "How large can the fines be?"
+        }
+    },
+    "chat": {
+        "conversation": "Conversation",
+        "questionLabel": "Your question",
+        "questionPlaceholder": "Ask about your documents",
+        "questionHint": "Enter sends, Shift+Enter adds a line",
+        "send": "Send",
+        "stop": "Stop",
+        "thinking": "Searching the documents",
+        "stopped": "Stopped before the answer was complete.",
+        "retry": "Try again",
+        "disclaimer": "Answers can be wrong. Check the sources.",
+        "announceWriting": "Writing the answer",
+        "announceDone": "Answer ready. {{answer}}",
+        "announceStopped": "Answer stopped"
+    },
+    "answer": {
+        "openSource": "Open source {{index}}: {{name}}"
+    },
+    "sources": {
+        "title": "Sources used"
+    },
+    "passage": {
+        "source": "Source {{index}}",
+        "number": "Passage {{number}} of the document",
+        "loading": "Loading the passage",
+        "retry": "Try again",
+        "close": "Close"
+    },
+    "errors": {
+        "unknown": "Something went wrong. Please try again.",
+        "network": "The server cannot be reached. Check your connection and try again.",
+        "streamInterrupted": "The connection dropped before the answer was complete.",
+        "rateLimited": "You have reached the limit for now. Try again later.",
+        "questionMissing": "Write a question first.",
+        "questionTooLong": "Keep the question under 1000 characters.",
+        "noDocuments": "There is no document ready to search yet. Upload one, or wait until processing finishes.",
+        "modelPreparing": "The model is still downloading. Try again in a moment.",
+        "generationFailed": "The model could not finish the answer.",
+        "fileMissing": "No file was received.",
+        "fileEmpty": "The file is empty.",
+        "fileTypeNotSupported": "Only PDF, DOCX, MD and TXT files are supported.",
+        "fileTooLarge": "The file is larger than 10 MB.",
+        "tooManyFiles": "You can keep up to 5 files. Delete one first.",
+        "sampleReadOnly": "Sample documents cannot be deleted.",
+        "documentNotFound": "This document no longer exists.",
+        "passageNotFound": "This passage is no longer available. The document may have been deleted."
+    },
+    "failures": {
+        "noTextFound": "No text found. A scanned PDF has only images.",
+        "fileUnreadable": "The file could not be read.",
+        "documentTooLong": "The document has too much text.",
+        "ingestionFailed": "The file could not be processed."
     }
 }
