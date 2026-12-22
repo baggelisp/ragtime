@@ -4,7 +4,8 @@ namespace Ragtime.Api.Data;
 
 internal static class SessionLockExtensions
 {
-    private const string LockPrefix = "documents:";
+    private const string DocumentsPrefix = "documents:";
+    private const string ConversationsPrefix = "conversations:";
     private const int LockTimeoutMilliseconds = 10_000;
 
     /// <summary>
@@ -17,12 +18,26 @@ internal static class SessionLockExtensions
         Guid sessionId,
         Func<CancellationToken, Task<TResult>> work,
         CancellationToken cancellationToken) =>
+        database.WithLockAsync($"{DocumentsPrefix}{sessionId:N}", work, cancellationToken);
+
+    /// <summary>The same for the conversations of one session, which wait for nothing else.</summary>
+    public static Task<TResult> WithConversationLockAsync<TResult>(
+        this RagtimeDbContext database,
+        Guid sessionId,
+        Func<CancellationToken, Task<TResult>> work,
+        CancellationToken cancellationToken) =>
+        database.WithLockAsync($"{ConversationsPrefix}{sessionId:N}", work, cancellationToken);
+
+    private static Task<TResult> WithLockAsync<TResult>(
+        this RagtimeDbContext database,
+        string resource,
+        Func<CancellationToken, Task<TResult>> work,
+        CancellationToken cancellationToken) =>
         database.Database.CreateExecutionStrategy().ExecuteAsync(
             async token =>
             {
                 database.ChangeTracker.Clear();
                 await using var transaction = await database.Database.BeginTransactionAsync(token);
-                var resource = $"{LockPrefix}{sessionId:N}";
                 await database.Database.ExecuteSqlAsync(
                     $"""
                     DECLARE @result int;
