@@ -3,25 +3,23 @@
 
 @theme {
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-    --font-serif:
-        'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, ui-serif, serif;
 
-    /* Warm paper, ink green and an amber highlighter. */
-    --color-paper: #f6f1e6;
-    --color-surface: #fdfbf5;
-    --color-sunken: #eee7d6;
-    --color-ink: #1b231f;
-    --color-muted: #545f58;
-    --color-line: #dcd2bc;
-    --color-field: #8a836f;
-    --color-accent: #1e3a34;
-    --color-on-accent: #f8f4ea;
-    --color-mark: #f4c95d;
-    --color-on-mark: #2b2207;
-    --color-highlight: #fbe9bb;
-    --color-danger: #99291a;
-    --color-masthead: #1e3a34;
-    --color-on-masthead: #f8f4ea;
+    /* Neutral greys with one blue. */
+    --color-paper: #ffffff;
+    --color-surface: #ffffff;
+    --color-sunken: #fafafa;
+    --color-soft: #f0f0f0;
+    --color-raised: #ffffff;
+    --color-ink: #222222;
+    --color-muted: #666666;
+    --color-line: #e5e5e5;
+    --color-field: #8a8a8a;
+    --color-accent: #2563eb;
+    --color-on-accent: #ffffff;
+    --color-mark: #dbe8ff;
+    --color-on-mark: #1d4ed8;
+    --color-highlight: #f2f7ff;
+    --color-danger: #b42318;
 
     --animate-rise: rise 0.35s ease-out both;
 
@@ -35,18 +33,19 @@
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --color-paper: #0f1a17;
-        --color-surface: #172622;
-        --color-sunken: #0b1412;
-        --color-ink: #ece6d8;
-        --color-muted: #a6b3ab;
-        --color-line: #2c403a;
-        --color-field: #6b827a;
-        --color-accent: #a9d3c3;
-        --color-on-accent: #0f1a17;
-        --color-highlight: #3d3519;
+        --color-paper: #171717;
+        --color-surface: #232323;
+        --color-sunken: #121212;
+        --color-soft: #2e2e2e;
+        --color-raised: #525252;
+        --color-ink: #f3f3f3;
+        --color-muted: #ababab;
+        --color-line: #333333;
+        --color-field: #7a7a7a;
+        --color-mark: #1e3a6e;
+        --color-on-mark: #c7dbff;
+        --color-highlight: #1c2739;
         --color-danger: #ffa593;
-        --color-masthead: #152c27;
     }
 }
 
@@ -78,7 +77,7 @@
     }
 }
 
-/* While an answer streams, an amber caret follows its last line. */
+/* While an answer streams, a caret follows its last line. */
 @utility answer-caret {
     &[aria-busy='true'] > p:last-child > span:last-child::after,
     &[aria-busy='true'] > :is(ol, ul):last-child > li:last-child > span::after {
@@ -88,10 +87,27 @@
         height: 1.25rem;
         margin-left: 0.25rem;
         vertical-align: text-bottom;
-        background: var(--color-mark);
+        background: var(--color-accent);
 
         @media (prefers-reduced-motion: no-preference) {
             animation: var(--animate-pulse);
         }
+    }
+}
+
+/* The soft sphere above the start page, with its shadow on the floor. */
+@utility orb {
+    position: relative;
+    background:
+        radial-gradient(circle at 50% 60%, #ffffffd9, transparent 62%),
+        linear-gradient(160deg, #f9a8d4, #a5b4fc 50%, #38bdf8);
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 112% 12% -38%;
+        border-radius: 50%;
+        background: #a78bfa66;
+        filter: blur(0.6rem);
     }
 }

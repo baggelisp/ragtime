@@ -61,41 +61,45 @@ const ChatQuestionForm = ({
         <form
             noValidate
             onSubmit={handleSubmit}
-            className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-line bg-paper px-4 py-3 md:px-8"
+            className="sticky bottom-0 z-10 flex w-full flex-col items-center bg-paper px-4 pb-3"
         >
-            <ChatQuestionFormScope id={scopeId} scope={scope} />
-            <ChatQuestionFormMode modeControl={modeControl} />
-            <div className="flex max-w-3xl items-end gap-2 rounded-2xl border border-field bg-surface p-2 shadow-sm focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40">
-                <label htmlFor={QUESTION_FIELD_ID} className="sr-only">
-                    {t('chat.questionLabel')}
-                </label>
-                <textarea
-                    id={QUESTION_FIELD_ID}
-                    rows={1}
-                    autoFocus={isAutoFocused}
-                    placeholder={t('chat.questionPlaceholder')}
-                    aria-invalid={isInvalid}
-                    aria-describedby={describedBy}
-                    onKeyDown={handleKeyDown}
-                    className="field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base outline-none placeholder:text-muted"
-                    name={field.name}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                />
-                <ChatQuestionFormAction
-                    isDisabled={isBlocked}
-                    isStreaming={isStreaming}
-                    onStop={onStop}
-                />
+            <div className="flex w-full max-w-3xl flex-col gap-2">
+                <ChatQuestionFormScope id={scopeId} scope={scope} />
+                <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-2 shadow-lg shadow-black/5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25">
+                    <label htmlFor={QUESTION_FIELD_ID} className="sr-only">
+                        {t('chat.questionLabel')}
+                    </label>
+                    <textarea
+                        id={QUESTION_FIELD_ID}
+                        rows={1}
+                        autoFocus={isAutoFocused}
+                        placeholder={t('chat.questionPlaceholder')}
+                        aria-invalid={isInvalid}
+                        aria-describedby={describedBy}
+                        onKeyDown={handleKeyDown}
+                        className="field-sizing-content max-h-40 min-h-11 w-full resize-none bg-transparent px-2 py-2 text-base outline-none placeholder:text-muted"
+                        name={field.name}
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        <ChatQuestionFormMode modeControl={modeControl} />
+                        <ChatQuestionFormAction
+                            isDisabled={isBlocked}
+                            isStreaming={isStreaming}
+                            onStop={onStop}
+                        />
+                    </div>
+                </div>
+                <ChatQuestionFormError id={errorId} message={errorMessage} />
+                <p className="flex flex-wrap justify-between gap-x-4 px-2 text-xs text-muted">
+                    <span>{t('chat.disclaimer')}</span>
+                    <span className="hidden md:inline">
+                        {t('chat.questionHint')}
+                    </span>
+                </p>
             </div>
-            <ChatQuestionFormError id={errorId} message={errorMessage} />
-            <p className="flex max-w-3xl flex-wrap justify-between gap-x-4 text-xs text-muted">
-                <span>{t('chat.disclaimer')}</span>
-                <span className="hidden md:inline">
-                    {t('chat.questionHint')}
-                </span>
-            </p>
         </form>
     )
 }

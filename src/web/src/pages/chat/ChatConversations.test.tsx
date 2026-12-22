@@ -149,7 +149,10 @@ describe('conversations', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'conversation no longer exists',
         )
-        await user.click(screen.getByRole('link', { name: 'New question' }))
+        const main = screen.getByRole('main')
+        await user.click(
+            within(main).getByRole('link', { name: 'New question' }),
+        )
 
         expect(window.location.pathname).toBe('/')
         expect(getField()).toBeVisible()

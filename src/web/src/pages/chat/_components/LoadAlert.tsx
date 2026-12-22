@@ -22,7 +22,7 @@ const LoadAlert = ({ error, onRetry }: LoadAlertProps) => {
             <button
                 type="button"
                 onClick={onRetry}
-                className="min-h-10 rounded-full border border-accent px-4 text-sm font-semibold"
+                className="min-h-10 rounded-lg border border-line px-4 text-sm font-medium"
             >
                 {t('common.retry')}
             </button>

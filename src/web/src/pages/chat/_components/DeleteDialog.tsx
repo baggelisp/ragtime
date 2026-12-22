@@ -23,21 +23,21 @@ const DeleteDialog = ({
 
     return (
         <ModalDialog titleId={TITLE_ID} onClose={onClose}>
-            <h2 id={TITLE_ID} className="font-serif text-xl font-bold">
+            <h2 id={TITLE_ID} className="text-xl font-semibold">
                 {title}
             </h2>
             <p className="break-words">{body}</p>
             <form method="dialog" className="flex flex-wrap justify-end gap-3">
                 <button
                     type="submit"
-                    className="min-h-10 rounded-full border border-field px-5 text-sm font-semibold"
+                    className="min-h-10 rounded-lg border border-field px-5 text-sm font-medium"
                 >
                     {t('common.cancel')}
                 </button>
                 <button
                     type="submit"
                     onClick={onConfirm}
-                    className="min-h-10 rounded-full bg-danger px-5 text-sm font-semibold text-paper"
+                    className="min-h-10 rounded-lg bg-danger px-5 text-sm font-medium text-paper"
                 >
                     {t('common.delete')}
                 </button>

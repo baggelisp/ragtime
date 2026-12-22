@@ -33,7 +33,7 @@ const CollectionsDeleteButton = ({
             aria-label={label}
             aria-haspopup="dialog"
             onClick={handleClick}
-            className="flex size-10 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-danger"
+            className="flex size-10 shrink-0 items-center justify-center rounded-md text-muted hover:text-danger"
         >
             <Trash2 aria-hidden="true" className="size-4" />
         </button>

@@ -22,19 +22,19 @@ const ChatSourcesCard = ({ citation, sources }: ChatSourcesCardProps) => {
                 onMouseLeave={handleDeactivate}
                 onFocus={handleActivate}
                 onBlur={handleDeactivate}
-                className="flex w-full min-w-0 items-start gap-3 rounded-lg border border-line bg-surface p-3 text-left transition-colors data-[active=true]:border-mark data-[active=true]:bg-highlight"
+                className="flex w-full min-w-0 items-start gap-3 rounded-xl border border-line bg-surface p-3 text-left transition-colors data-[active=true]:border-accent data-[active=true]:bg-highlight"
             >
-                <span className="flex size-6 shrink-0 items-center justify-center rounded bg-mark text-xs font-bold text-on-mark tabular-nums">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded bg-mark text-xs font-semibold text-on-mark tabular-nums">
                     {citation.index}
                 </span>
                 <span className="flex min-w-0 flex-col gap-1">
                     <span
                         title={citation.documentName}
-                        className="text-sm leading-snug font-semibold text-pretty break-words"
+                        className="text-sm leading-snug font-medium text-pretty break-words"
                     >
                         {title}
                     </span>
-                    <span className="line-clamp-3 font-serif text-sm leading-relaxed text-muted">
+                    <span className="line-clamp-2 text-sm leading-relaxed text-muted">
                         {citation.preview}
                     </span>
                 </span>

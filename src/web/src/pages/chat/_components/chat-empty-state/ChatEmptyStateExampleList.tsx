@@ -7,12 +7,14 @@ import {
 import ChatEmptyStateExampleCard from './ChatEmptyStateExampleCard'
 
 type ChatEmptyStateExampleListProps = {
+    isVisible: boolean
     isBlocked: boolean
     mode: ChatMode
     onAsk: (question: string) => void
 }
 
 const ChatEmptyStateExampleList = ({
+    isVisible,
     isBlocked,
     mode,
     onAsk,
@@ -20,14 +22,17 @@ const ChatEmptyStateExampleList = ({
     const { t } = useTranslation()
     const examples = decideExamples(mode)
 
+    if (!isVisible) return null
+
     return (
         <ul
             aria-label={t('empty.examples')}
-            className="grid max-w-3xl grid-cols-1 gap-3 md:grid-cols-2"
+            className="grid w-full max-w-4xl grid-cols-1 gap-2 self-center px-4 pt-3 pb-8 md:grid-cols-2 md:gap-4 xl:grid-cols-4"
         >
             {examples.map((example) => (
                 <ChatEmptyStateExampleCard
                     key={example.questionKey}
+                    icon={example.icon}
                     topic={t(example.topicKey)}
                     question={t(example.questionKey)}
                     isBlocked={isBlocked}

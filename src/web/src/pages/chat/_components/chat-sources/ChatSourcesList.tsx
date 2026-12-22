@@ -9,7 +9,7 @@ const ChatSourcesList = ({ sources }: ChatSourcesListProps) => {
     )
 
     return (
-        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-1">
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {citations.map((citation) => (
                 <ChatSourcesCard
                     key={citation.index}

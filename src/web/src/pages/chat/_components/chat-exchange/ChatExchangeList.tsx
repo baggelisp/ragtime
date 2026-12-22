@@ -23,7 +23,7 @@ const ChatExchangeList = ({
     return (
         <ol
             aria-label={t('chat.conversation')}
-            className="flex flex-1 flex-col gap-10 px-4 py-6 md:px-8 md:py-10"
+            className="flex w-full max-w-3xl flex-1 flex-col gap-10 self-center px-4 py-6"
         >
             {exchanges.map((exchange) => (
                 <ChatExchange

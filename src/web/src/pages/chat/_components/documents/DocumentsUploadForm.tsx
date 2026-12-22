@@ -29,10 +29,10 @@ const DocumentsUploadForm = ({
             onDragOver={drop.handleDragOver}
             onDragLeave={drop.handleDragLeave}
             onDrop={drop.handleDrop}
-            className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-field p-4 text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:bg-surface data-[dragging=true]:border-accent data-[dragging=true]:bg-highlight data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-60"
+            className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border border-dashed border-field p-3 text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:bg-surface data-[dragging=true]:border-accent data-[dragging=true]:bg-highlight data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-60"
         >
-            <Upload aria-hidden="true" className="size-5 text-accent" />
-            <span className="text-sm font-semibold">{title}</span>
+            <Upload aria-hidden="true" className="size-5 text-muted" />
+            <span className="text-sm font-medium">{title}</span>
             <span className="text-xs text-muted">
                 {t('documents.uploadHint')}
             </span>

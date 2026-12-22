@@ -45,7 +45,7 @@ const ChatExchangeAction = ({
             <Link
                 to={NEW_CONVERSATION_PATH}
                 state={ASK_STATE}
-                className="flex min-h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent"
+                className="flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent"
             >
                 <Plus aria-hidden="true" className="size-4" />
                 {t('history.newQuestion')}
@@ -59,7 +59,7 @@ const ChatExchangeAction = ({
             type="button"
             disabled={isBlocked}
             onClick={handleRetry}
-            className="flex min-h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-60"
+            className="flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent disabled:opacity-60"
         >
             <RotateCcw aria-hidden="true" className="size-4" />
             {label}

@@ -38,7 +38,7 @@ const PassageDialogBody = ({ passage }: PassageDialogBodyProps) => {
 
     return (
         <figure className="flex flex-col gap-3">
-            <blockquote className="border-l-4 border-mark pl-4 font-serif text-lg leading-8 whitespace-pre-line">
+            <blockquote className="border-l-2 border-accent pl-4 text-base leading-7 whitespace-pre-line">
                 {passage.data.text}
             </blockquote>
             <figcaption className="text-xs text-muted">

@@ -97,9 +97,7 @@ describe('moving around a conversation', () => {
         const history = await screen.findByRole('navigation', {
             name: 'History',
         })
-        await user.click(
-            within(history).getByRole('link', { name: 'New question' }),
-        )
+        await user.click(screen.getByRole('link', { name: 'New question' }))
         await user.click(
             within(history).getByRole('link', { name: /Title c1/ }),
         )

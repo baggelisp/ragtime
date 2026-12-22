@@ -22,15 +22,15 @@ const DocumentsCard = ({ item, onDelete }: DocumentsCardProps) => {
     const type = FileNameUtility.toType(item.name)
 
     return (
-        <li className="flex min-w-0 items-start gap-3 rounded-lg border border-line bg-surface p-3">
+        <li className="flex min-w-0 items-start gap-2.5 rounded-lg px-2 py-2 hover:bg-soft">
             <FileText
                 aria-hidden="true"
-                className="mt-0.5 size-5 shrink-0 text-accent"
+                className="mt-0.5 size-5 shrink-0 text-muted"
             />
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <p
                     title={item.name}
-                    className="text-sm leading-snug font-medium text-pretty break-words"
+                    className="text-sm leading-snug text-pretty break-words"
                 >
                     {title}
                 </p>

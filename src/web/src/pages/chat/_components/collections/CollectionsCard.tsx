@@ -33,17 +33,17 @@ const CollectionsCard = ({
     const handleToggle = () => selection.toggle(collection.id)
 
     return (
-        <li className="flex flex-col gap-2">
+        <li className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1">
-                <label className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 px-1">
+                <label className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-2">
                     <input
                         type="checkbox"
                         checked={isSearched}
                         aria-label={searchLabel}
                         onChange={handleToggle}
-                        className="size-5 shrink-0 accent-accent"
+                        className="size-4 shrink-0 accent-accent"
                     />
-                    <span className="min-w-0 text-sm font-semibold break-words">
+                    <span className="min-w-0 text-sm font-medium break-words">
                         {name}
                     </span>
                     <span className="text-xs text-muted tabular-nums">

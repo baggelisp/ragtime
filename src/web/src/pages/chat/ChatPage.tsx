@@ -3,9 +3,8 @@ import { CONVERSATION_PATH } from '@/constants/route.constant'
 import { routeStateSchema } from '@/schemas/route.schema'
 import { CollectionUtility } from '@/utils/CollectionUtility'
 import ChatSkipLink from './_components/ChatSkipLink'
-import ChatHeader from './_components/chat-header/ChatHeader'
 import ChatThread from './_components/chat-thread/ChatThread'
-import ChatSidebar from './_components/ChatSidebar'
+import ChatSidebar from './_components/chat-sidebar/ChatSidebar'
 import { useChatMode } from './_hooks/useChatMode'
 import { useCollections } from './_hooks/useCollections'
 import { useCollectionSelection } from './_hooks/useCollectionSelection'
@@ -32,8 +31,7 @@ const ChatPage = () => {
     return (
         <div className="flex min-h-dvh flex-col">
             <ChatSkipLink />
-            <ChatHeader />
-            <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[19rem_minmax(0,1fr)]">
+            <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
                 <ChatSidebar
                     conversationId={conversationId}
                     selection={selection}

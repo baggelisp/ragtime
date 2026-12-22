@@ -16,7 +16,7 @@ type DecideDescriptionParams = {
     t: TFunction
 }
 
-const ChatHeaderModelBadge = () => {
+const ChatSidebarModelBadge = () => {
     const { t } = useTranslation()
     const query = useModel()
     const model = query.data ?? null
@@ -31,12 +31,12 @@ const ChatHeaderModelBadge = () => {
         <p
             role="status"
             title={description}
-            className="flex max-w-full items-center gap-2 text-xs md:max-w-64 md:rounded-full md:border md:border-on-masthead/25 md:px-3 md:py-1.5"
+            className="flex max-w-full items-center gap-2 text-xs"
         >
             <span
                 aria-hidden="true"
                 data-ready={isReady}
-                className="size-2 shrink-0 rounded-full bg-mark data-[ready=false]:motion-safe:animate-pulse data-[ready=true]:bg-emerald-400"
+                className="size-2 shrink-0 rounded-full bg-amber-500 data-[ready=false]:motion-safe:animate-pulse data-[ready=true]:bg-emerald-600"
             />
             <span className="truncate">{label}</span>
         </p>
@@ -59,4 +59,4 @@ const decideDescription = ({ model, label, t }: DecideDescriptionParams) => {
     return t('header.modelReady', { model: model.chatModel, provider })
 }
 
-export default ChatHeaderModelBadge
+export default ChatSidebarModelBadge

@@ -12,7 +12,7 @@ const ChatAnswerList = ({ list, sources }: ChatAnswerListProps) => {
         return (
             <ol
                 start={list.start}
-                className="flex list-decimal flex-col gap-2 pl-6 marker:font-serif marker:font-bold marker:text-accent"
+                className="flex list-decimal flex-col gap-2 pl-6 marker:text-muted"
             >
                 {list.items.map((item) => (
                     <ChatAnswerItem
@@ -26,7 +26,7 @@ const ChatAnswerList = ({ list, sources }: ChatAnswerListProps) => {
     }
 
     return (
-        <ul className="flex list-disc flex-col gap-2 pl-6 marker:text-accent">
+        <ul className="flex list-disc flex-col gap-2 pl-6 marker:text-muted">
             {list.items.map((item) => (
                 <ChatAnswerItem key={item.key} item={item} sources={sources} />
             ))}

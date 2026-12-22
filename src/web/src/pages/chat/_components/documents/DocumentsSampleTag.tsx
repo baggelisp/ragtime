@@ -8,7 +8,7 @@ const DocumentsSampleTag = ({ isVisible }: DocumentsSampleTagProps) => {
     if (!isVisible) return null
 
     return (
-        <span className="rounded bg-highlight px-1.5 py-0.5 text-xs font-semibold">
+        <span className="rounded bg-mark px-1.5 text-xs font-medium text-on-mark">
             {t('documents.sample')}
         </span>
     )

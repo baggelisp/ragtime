@@ -14,10 +14,10 @@ const ChatAnswerBlockList = ({
     sources,
 }: ChatAnswerBlockListProps) => {
     return (
-        // While streaming, an amber caret follows the last block.
+        // While streaming, a caret follows the last block.
         <div
             aria-busy={isStreaming}
-            className="answer-caret flex flex-col gap-4 text-lg leading-8"
+            className="answer-caret flex flex-col gap-4 text-base leading-7"
         >
             {blocks.map((block) => (
                 <ChatAnswerBlock

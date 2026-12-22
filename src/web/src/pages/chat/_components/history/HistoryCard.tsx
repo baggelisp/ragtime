@@ -42,18 +42,16 @@ const HistoryCard = ({
     return (
         <li
             data-current={isCurrent}
-            className="flex shrink-0 items-center gap-1 rounded-lg border border-transparent hover:bg-surface data-[current=true]:border-line data-[current=true]:bg-surface data-[current=true]:shadow-[inset_3px_0_0_var(--color-mark)]"
+            className="flex shrink-0 items-center gap-1 rounded-lg hover:bg-soft data-[current=true]:bg-soft"
         >
             <Link
                 to={path}
                 aria-current={current}
                 title={conversation.title}
                 onClick={handleOpen}
-                className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-3 py-1"
+                className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-2 py-1"
             >
-                <span className="truncate text-sm font-medium">
-                    {conversation.title}
-                </span>
+                <span className="truncate text-sm">{conversation.title}</span>
                 <span className="text-xs text-muted">{updated}</span>
             </Link>
             <button
@@ -62,7 +60,7 @@ const HistoryCard = ({
                 aria-label={deleteLabel}
                 aria-haspopup="dialog"
                 onClick={handleDelete}
-                className="flex size-10 shrink-0 items-center justify-center rounded-md text-muted hover:bg-sunken hover:text-danger"
+                className="flex size-10 shrink-0 items-center justify-center rounded-md text-muted hover:text-danger"
             >
                 <Trash2 aria-hidden="true" className="size-4" />
             </button>
