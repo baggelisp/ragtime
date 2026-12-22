@@ -162,12 +162,14 @@ public sealed class AgentFailureTests(SqlServerFixture sqlServer) : IAsyncLifeti
         Assert.Equal("generation_failed", events[^1].Data.GetProperty("code").GetString());
     }
 
-    [Fact]
-    public async Task Allows_a_few_agent_turns_an_hour_per_client()
+    [Theory]
+    [InlineData("AgentTurnsPerHour")]
+    [InlineData("AgentTurnsPerDay")]
+    public async Task Allows_a_few_agent_turns_per_client(string limit)
     {
         await using var application = new RagtimeApplication(
             sqlServer,
-            new Dictionary<string, string?> { ["RateLimits:AgentTurnsPerHour"] = "1" });
+            new Dictionary<string, string?> { [$"RateLimits:{limit}"] = "1" });
         using var visitor = application.CreateClient();
         await ChatScenario.StoreDocumentAsync(application, new StoredDocument("sample.pdf", null, "A sample."));
 

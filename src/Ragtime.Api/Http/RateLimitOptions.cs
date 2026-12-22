@@ -15,6 +15,10 @@ public sealed class RateLimitOptions
     [Range(1, int.MaxValue)]
     public int AgentTurnsPerHour { get; set; } = 5;
 
+    /// <summary>Keeps one client from using most of the daily total, which every model call of a turn counts in.</summary>
+    [Range(1, int.MaxValue)]
+    public int AgentTurnsPerDay { get; set; } = 10;
+
     [Range(1, int.MaxValue)]
     public int UploadsPerHour { get; set; } = 20;
 
