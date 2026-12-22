@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Ragtime.Api.Data;
 using Ragtime.Api.Data.Entities;
 using Ragtime.IntegrationTests.Infrastructure;
 
@@ -53,18 +54,27 @@ public sealed class IngestionRecoveryTests(SqlServerFixture sqlServer) : IAsyncL
         using var visitor = application.CreateClient();
         var uploaded = await visitor.UploadDocumentAsync("slow.txt", "Cats purr.");
         await generator.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(1, (await FindAsync(uploaded.Id)).IngestionAttempts);
+        // Queried through this host only: starting the other one would add a second worker.
+        Assert.Equal(1, (await FindAsync(application.Services, uploaded.Id)).IngestionAttempts);
 
         _application.Time.Advance(RequeueInterval);
         generator.Gate.SetResult();
         await visitor.WaitForDocumentAsync("slow.txt");
 
         Assert.Single(generator.BatchSizes);
-        Assert.Equal(1, (await FindAsync(uploaded.Id)).IngestionAttempts);
+        Assert.Equal(1, (await FindAsync(application.Services, uploaded.Id)).IngestionAttempts);
     }
 
-    private Task<Document> FindAsync(Guid id) => _application.QueryDatabaseAsync(
-        database => database.Documents.AsNoTracking().SingleAsync(document => document.Id == id));
+    private Task<Document> FindAsync(Guid id) => FindAsync(_application.Services, id);
+
+    private static async Task<Document> FindAsync(IServiceProvider services, Guid id)
+    {
+        await using var scope = services.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<RagtimeDbContext>().Documents
+            .AsNoTracking()
+            .SingleAsync(document => document.Id == id);
+    }
 
     private Task<Guid> StoreUnqueuedAsync(int attempts) => _application.QueryDatabaseAsync(async database =>
     {
