@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Ragtime.Api.Ai;
+using Ragtime.Api.Conversations;
 using Ragtime.Api.Http;
 using Ragtime.Api.Sessions;
 
@@ -31,6 +32,7 @@ public static class ChatEndpoints
         HttpRequest httpRequest,
         IVisitorSession session,
         AiReadiness readiness,
+        ConversationStore conversations,
         PassageSearch passageSearch,
         AnswerStream answerStream,
         CancellationToken cancellationToken)
@@ -61,11 +63,25 @@ public static class ChatEndpoints
                 "The model is still being prepared.");
         }
 
+        IReadOnlyList<PastExchange> history = [];
+        if (request!.ConversationId is { } conversationId)
+        {
+            var found = await conversations.FindHistoryOrNullAsync(conversationId, session.Id, cancellationToken);
+            if (found is null) return ConversationProblems.NotFound();
+
+            if (found.ExchangeCount >= ConversationLimits.MaxExchanges) return ConversationProblems.Full();
+
+            history = found.Recent;
+        }
+
+        // A follow-up like "and for whom?" only finds its passages together with the question before it.
+        var searchText = history is [.., var previous] ? $"{previous.Question}\n{question}" : question;
+
         IReadOnlyList<Passage> passages;
         try
         {
             passages = await passageSearch.FindAsync(
-                new PassageQuery(question, session.Id, PassageCount),
+                new PassageQuery(searchText, session.Id, PassageCount),
                 cancellationToken);
         }
         catch (ModelUnavailableException)
@@ -78,7 +94,9 @@ public static class ChatEndpoints
             return ApiProblem.Create(StatusCodes.Status409Conflict, NoDocumentsCode, "No document is ready yet.");
         }
 
-        var answer = await answerStream.StartAsync(question, passages, cancellationToken);
+        var answer = await answerStream.StartAsync(
+            new AnswerRequest(session.Id, request.ConversationId, question, history, passages),
+            cancellationToken);
 
         return answer is null ? ModelUnavailable() : TypedResults.ServerSentEvents(answer);
     }
