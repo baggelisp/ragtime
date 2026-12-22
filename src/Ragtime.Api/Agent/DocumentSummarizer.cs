@@ -41,6 +41,12 @@ internal sealed class DocumentSummarizer(RagtimeDbContext database, IOptions<Age
             .OrderBy(chunk => chunk.Index)
             .Select(chunk => chunk.Text)
             .ToListAsync(cancellationToken);
+        // A model asked to summarise nothing makes something up.
+        if (texts.All(string.IsNullOrWhiteSpace))
+        {
+            throw new ToolFailedException("That document has no text to summarise.");
+        }
+
         var parts = Group(texts, options.Value.SummaryBatchTokens);
         // One call is kept to join the parts. With fewer than three, joining is not worth it.
         var readParts = parts.Count == 1 || callsLeft < 3 ? 1 : Math.Min(parts.Count, callsLeft - 1);
@@ -58,8 +64,6 @@ internal sealed class DocumentSummarizer(RagtimeDbContext database, IOptions<Age
                 WholePrompt,
                 $"Summaries of {document.Name}:\n\n{string.Join("\n\n", summaries)}",
                 cancellationToken);
-        turn.Spend(TextChunker.CountTokens(summary));
-
         return readParts < parts.Count ? summary + PartialNote : summary;
     }
 

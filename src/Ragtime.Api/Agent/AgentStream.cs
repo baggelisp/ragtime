@@ -7,7 +7,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using Ragtime.Api.Ai;
 using Ragtime.Api.Chat;
-using Ragtime.Api.Http;
 
 namespace Ragtime.Api.Agent;
 
@@ -21,7 +20,7 @@ internal sealed partial class AgentStream(
     AiSettings settings,
     AgentTools agentTools,
     AnswerCompletion completion,
-    DailyLimits dailyLimits,
+    AgentBudget budget,
     IOptions<AgentOptions> options,
     TimeProvider timeProvider,
     ILogger<AgentStream> logger)
@@ -150,18 +149,12 @@ internal sealed partial class AgentStream(
         CancellationToken cancellationToken,
         CancellationToken visitorToken)
     {
-        var model = new MeteredChatClient(chatClient, dailyLimits.Questions);
+        var model = new MeteredChatClient(chatClient, budget);
         var turn = new AgentTurn(request.Scope, model, options.Value.ToolTokenBudget);
         var tools = agentTools.Create(turn);
         var answer = new StringBuilder();
-        var hasStepSinceText = false;
         var rounds = 0;
-        var agent = CreateAgent(model, tools, (round, step) =>
-        {
-            rounds = round;
-            hasStepSinceText = true;
-            send(ChatEvents.Tool(step));
-        });
+        var agent = CreateAgent(turn, tools, round => rounds = round, step => send(ChatEvents.Tool(step)));
 
         ChatMessage[] messages =
         [
@@ -170,20 +163,31 @@ internal sealed partial class AgentStream(
             new(ChatRole.User, request.Scope.Text),
         ];
 
+        // Words written before a tool call, such as "let me search", are not an answer.
+        var hasCalledSinceText = false;
+        var hasAnswer = false;
         await foreach (var update in agent.RunStreamingAsync(messages, cancellationToken: cancellationToken))
         {
             var text = update.Text;
-            if (text.Length == 0) continue;
+            if (text.Length > 0)
+            {
+                hasAnswer |= !string.IsNullOrWhiteSpace(text);
+                // Words from before and after a tool call would otherwise run into each other.
+                if (hasCalledSinceText && answer.Length > 0) text = "\n\n" + text;
 
-            // Words from before and after a tool call would otherwise run into each other.
-            if (hasStepSinceText && answer.Length > 0) text = "\n\n" + text;
+                hasCalledSinceText = false;
+                answer.Append(text);
+                send(ChatEvents.Token(text));
+            }
 
-            hasStepSinceText = false;
-            answer.Append(text);
-            send(ChatEvents.Token(text));
+            if (update.Contents.Any(content => content is FunctionCallContent or FunctionResultContent))
+            {
+                hasCalledSinceText = true;
+                hasAnswer = false;
+            }
         }
 
-        if (string.IsNullOrWhiteSpace(answer.ToString()))
+        if (!hasAnswer)
         {
             send(ChatEvents.Error(rounds == options.Value.MaxToolRounds ? LimitCode : FailedCode));
 
@@ -203,43 +207,27 @@ internal sealed partial class AgentStream(
         foreach (var item in ending) send(item);
     }
 
-    /// <summary>The Agent Framework runs the loop; the function invoker reports each step and contains failures.</summary>
+    /// <summary>The Agent Framework runs the loop; the function invoker limits, reports and pays for each call.</summary>
     private ChatClientAgent CreateAgent(
-        IChatClient model,
+        AgentTurn turn,
         IReadOnlyList<AgentTool> tools,
-        Action<int, ToolEvent> report)
+        Action<int> reachRound,
+        Action<ToolEvent> report)
     {
-        var steps = 0;
         // At the limit the loop asks the model once more without the tools, so that it has to answer.
-        var loop = new FunctionInvokingChatClient(model)
+        var loop = new FunctionInvokingChatClient(turn.Model)
         {
             MaximumIterationsPerRequest = options.Value.MaxToolRounds,
             FunctionInvoker = async (invocation, cancellationToken) =>
             {
+                reachRound(invocation.Iteration + 1);
+                // A refused call is not a step: a reply can ask for any number of them.
+                if (turn.ToolCalls >= options.Value.MaxToolCalls) return ToolTexts.NoMoreCalls;
+
+                var id = $"step-{++turn.ToolCalls}";
                 var tool = tools.Single(candidate => candidate.Function.Name == invocation.Function.Name);
-                var id = $"step-{++steps}";
-                var name = tool.Function.Name;
-                var round = invocation.Iteration + 1;
-                var detail = await tool.DecideDetailAsync(invocation.Arguments, cancellationToken);
-                report(round, new ToolEvent(id, name, ToolStatus.Started, detail));
 
-                try
-                {
-                    var result = await invocation.Function.InvokeAsync(invocation.Arguments, cancellationToken);
-                    report(round, new ToolEvent(id, name, ToolStatus.Finished, detail));
-
-                    return result;
-                }
-                catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-                {
-                    report(round, new ToolEvent(id, name, ToolStatus.Failed, detail));
-                    // A summary ran out of model calls. The turn's next call is refused too and ends it.
-                    if (exception is AgentLimitException) throw;
-
-                    if (exception is not ToolFailedException) LogToolFailed(exception, name);
-
-                    return exception is ToolFailedException ? exception.Message : ToolFailedMessage;
-                }
+                return turn.Charge(await RunToolAsync(id, tool, invocation.Arguments, report, cancellationToken));
             },
         };
 
@@ -251,8 +239,52 @@ internal sealed partial class AgentStream(
             {
                 MaxOutputTokens = settings.MaxOutputTokens,
                 Tools = [.. tools.Select(tool => tool.Function)],
+                // The loop drops this after the first call.
+                ToolMode = ChatToolMode.RequireAny,
             },
         });
+    }
+
+    /// <summary>Reports the step and contains its failure. The result is what the model is told.</summary>
+    private async Task<string> RunToolAsync(
+        string id,
+        AgentTool tool,
+        AIFunctionArguments arguments,
+        Action<ToolEvent> report,
+        CancellationToken cancellationToken)
+    {
+        var name = tool.Function.Name;
+        string? detail = null;
+        var hasStarted = false;
+
+        void Report(ToolStatus status)
+        {
+            hasStarted = true;
+            report(new ToolEvent(id, name, status, detail));
+        }
+
+        try
+        {
+            detail = await tool.DecideDetailAsync(arguments, cancellationToken);
+            Report(ToolStatus.Started);
+            var result = await tool.Function.InvokeAsync(arguments, cancellationToken);
+            Report(ToolStatus.Finished);
+
+            return result?.ToString() ?? string.Empty;
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            if (!hasStarted) Report(ToolStatus.Started);
+            Report(ToolStatus.Failed);
+            // A summary ran out of model calls. The turn's next call is refused too and ends it.
+            if (exception is AgentLimitException) throw;
+
+            if (exception is ToolFailedException) return exception.Message;
+
+            LogToolFailed(exception, name);
+
+            return ToolFailedMessage;
+        }
     }
 
     // Arguments and results are left out on purpose: they come from visitors and their documents.

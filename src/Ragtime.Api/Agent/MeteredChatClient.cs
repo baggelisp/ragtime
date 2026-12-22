@@ -1,19 +1,17 @@
 using System.Runtime.CompilerServices;
-using System.Threading.RateLimiting;
 using Microsoft.Extensions.AI;
 using Ragtime.Api.Chat;
 
 namespace Ragtime.Api.Agent;
 
 /// <summary>
-/// Every model call of one turn goes through here. The request has paid for the first; each further one takes its
-/// own place in the daily budget of all visitors. It also adds up the tokens.
+/// Every model call of one turn goes through here: each takes its place in the daily calls of all agent turns, and
+/// the tokens are added up.
 /// </summary>
 /// <remarks>Never disposed, because that would dispose the model client, which the whole app shares.</remarks>
-internal sealed class MeteredChatClient(IChatClient innerClient, RateLimiter dailyBudget)
+internal sealed class MeteredChatClient(IChatClient innerClient, AgentBudget budget)
     : DelegatingChatClient(innerClient)
 {
-    private int _calls;
     private long? _promptTokens;
     private long? _completionTokens;
 
@@ -24,7 +22,7 @@ internal sealed class MeteredChatClient(IChatClient innerClient, RateLimiter dai
         ChatOptions? options = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        TakeCallOrThrow();
+        if (!budget.TryTakeModelCall()) throw new AgentLimitException();
 
         await foreach (var update in base.GetStreamingResponseAsync(messages, options, cancellationToken))
         {
@@ -32,14 +30,6 @@ internal sealed class MeteredChatClient(IChatClient innerClient, RateLimiter dai
 
             yield return update;
         }
-    }
-
-    private void TakeCallOrThrow()
-    {
-        if (_calls++ == 0) return;
-
-        using var lease = dailyBudget.AttemptAcquire();
-        if (!lease.IsAcquired) throw new AgentLimitException();
     }
 
     private void Add(UsageDetails details)

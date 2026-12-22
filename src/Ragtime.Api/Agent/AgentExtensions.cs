@@ -9,7 +9,7 @@ public static class AgentExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        builder.Services.AddSingleton<AgentTurnLimiter>();
+        builder.Services.AddSingleton<AgentBudget>();
         builder.Services.AddScoped<DocumentSummarizer>();
         builder.Services.AddScoped<AgentTools>();
         builder.Services.AddScoped<AgentStream>();

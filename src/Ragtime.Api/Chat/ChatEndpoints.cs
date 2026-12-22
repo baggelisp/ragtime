@@ -18,8 +18,8 @@ public static class ChatEndpoints
 
     public static IEndpointRouteBuilder MapChatEndpoints(this IEndpointRouteBuilder routes)
     {
+        // The question limit is applied by the handler: an agent turn that is refused must not count against it.
         routes.MapPost("/api/chat", AskAsync)
-            .RequireRateLimiting(RateLimitPolicies.Questions)
             .WithTags("Chat");
 
         return routes;
@@ -34,9 +34,17 @@ public static class ChatEndpoints
         PassageSearch passageSearch,
         AnswerStream answerStream,
         AgentStarter agent,
+        AddressBudgets budgets,
         CancellationToken cancellationToken)
     {
         var (request, bodyProblem) = await ReadRequestAsync(httpRequest, cancellationToken);
+        var context = httpRequest.HttpContext;
+        if (request?.Mode == ChatModes.Agent && agent.FindRefusalOrNull(context) is { } refusal) return refusal;
+
+        using var lease = budgets.Questions.Acquire(
+            RateLimitExtensions.DecideClientKey(context.Connection.RemoteIpAddress));
+        if (!lease.IsAcquired) return RateLimitExtensions.CreateRejection(context, lease);
+
         if (bodyProblem is not null) return bodyProblem;
 
         var question = request?.Question?.Trim();
@@ -70,7 +78,7 @@ public static class ChatEndpoints
             var scope = new PassageQuery(question, session.Id, PassageCount) { CollectionIds = request.CollectionIds };
 
             return await agent.StartAsync(
-                httpRequest.HttpContext,
+                context,
                 new AgentRequest(scope, request.ConversationId, history),
                 cancellationToken);
         }

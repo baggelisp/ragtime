@@ -25,6 +25,11 @@ internal sealed class AgentTools(
     private const int QueryMaxLength = 1000;
     private const int DetailMaxLength = 200;
     private const string NoSuchDocument = "There is no such document.";
+    private const string ListedAbove = "The documents are listed above.";
+
+    // Room kept for the words around a list or passages, and for counts of parts not quite adding up.
+    private const int SpareTokens = 100;
+    private const int SpareSearchTokens = 16;
 
     // Tested on llama3.2:3b, which cites and stays with the passages far more often when told so right after them.
     private const string AnswerFromPassages =
@@ -62,6 +67,11 @@ internal sealed class AgentTools(
     {
         if (string.IsNullOrWhiteSpace(query)) throw new ToolFailedException("Say what to look for.");
 
+        // What is left for passages once the reminder and the note that there was no room are paid for.
+        var room = turn.TokensLeft - SpareSearchTokens
+            - TextChunker.CountTokens(AnswerFromPassages) - TextChunker.CountTokens(ToolTexts.NoRoom);
+        if (room <= 0) return ToolTexts.NoRoom;
+
         var found = await passageSearch.FindAsync(
             turn.Scope with
             {
@@ -72,35 +82,56 @@ internal sealed class AgentTools(
         if (found.Count == 0) return "Nothing was found.";
 
         var result = new StringBuilder();
-        foreach (var passage in found) result.Append(Describe(turn, passage));
+        foreach (var passage in found)
+        {
+            var shown = turn.Passages.FindNumberOrNull(passage.ChunkId);
+            var entry = shown is null
+                ? $"[{turn.Passages.All.Count + 1}] {passage.DocumentName}\n{passage.Text}\n\n"
+                : $"[{shown}] {passage.DocumentName}: shown above.\n\n";
+
+            room -= TextChunker.CountTokens(entry);
+            if (room < 0)
+            {
+                // A reminder without a passage would only cost.
+                if (result.Length == 0) return ToolTexts.NoRoom;
+
+                result.Append(ToolTexts.NoRoom).Append("\n\n");
+                break;
+            }
+
+            if (shown is null) turn.Passages.Add(passage);
+            result.Append(entry);
+        }
 
         return result.Append(AnswerFromPassages).ToString();
     }
 
-    /// <summary>A passage the model has not seen comes with its text, if the turn still has room for it.</summary>
-    private static string Describe(AgentTurn turn, Passage passage)
-    {
-        if (turn.Passages.FindNumberOrNull(passage.ChunkId) is { } shown)
-        {
-            return $"[{shown}] {passage.DocumentName}: shown above.\n\n";
-        }
-
-        var tokens = TextChunker.CountTokens(passage.Text);
-        if (tokens > turn.TokensLeft) return "No room for more passages. Answer from the ones you have.\n\n";
-
-        turn.Spend(tokens);
-
-        return $"[{turn.Passages.Add(passage)}] {passage.DocumentName}\n{passage.Text}\n\n";
-    }
-
+    /// <summary>The whole list is given once a turn, cut to what there is room for.</summary>
     private async Task<string> ListAsync(AgentTurn turn, CancellationToken cancellationToken)
     {
+        if (turn.HasListedDocuments) return ListedAbove;
+
         var documents = await passageSearch.Searchable(turn.Scope)
             .OrderBy(document => document.Name)
             .Select(document => new { document.Id, document.Name })
             .ToListAsync(cancellationToken);
 
-        return string.Join('\n', documents.Select(document => $"{document.Name} (id: {document.Id})"));
+        var room = turn.TokensLeft - SpareTokens;
+        var lines = new List<string>(documents.Count);
+        foreach (var line in documents.Select(document => $"{document.Name} (id: {document.Id})"))
+        {
+            room -= TextChunker.CountTokens(line) + 1;
+            if (room < 0) break;
+
+            lines.Add(line);
+        }
+
+        if (lines.Count == 0) return ToolTexts.NoRoom;
+
+        turn.HasListedDocuments = true;
+        if (lines.Count < documents.Count) lines.Add($"({documents.Count - lines.Count} more documents not shown)");
+
+        return string.Join('\n', lines);
     }
 
     private async Task<string> SummarizeAsync(AgentTurn turn, string documentId, CancellationToken cancellationToken)

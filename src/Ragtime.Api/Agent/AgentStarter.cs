@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Ragtime.Api.Ai;
@@ -11,12 +10,18 @@ namespace Ragtime.Api.Agent;
 internal sealed partial class AgentStarter(
     IToolSupport toolSupport,
     PassageSearch passageSearch,
-    AgentTurnLimiter turns,
+    AgentBudget budget,
     AgentStream agentStream,
     ILogger<AgentStarter> logger)
 {
     private const string NotSupportedCode = "agent_not_supported";
-    private const string LimitedCode = "rate_limited";
+    private const string LimitedCode = "agent_rate_limited";
+
+    /// <summary>
+    /// The refusal of a turn that the agent limits do not allow. It is asked before the request costs a question.
+    /// </summary>
+    internal ProblemHttpResult? FindRefusalOrNull(HttpContext context) =>
+        budget.FindWaitOrNull(context) is { } wait ? Refuse(context, wait) : null;
 
     internal async Task<Results<ServerSentEventsResult<object>, ProblemHttpResult>> StartAsync(
         HttpContext context,
@@ -49,23 +54,18 @@ internal sealed partial class AgentStarter(
         }
 
         // Asked last, so that a refused request does not use up a turn.
-        if (!turns.IsAllowed(context)) return TooManyTurns(context);
+        if (budget.StartTurnOrNull(context) is { } wait) return Refuse(context, wait);
 
         var events = await agentStream.StartAsync(request, cancellationToken);
 
         return events is null ? ChatProblems.ModelUnavailable() : TypedResults.ServerSentEvents(events);
     }
 
-    private static ProblemHttpResult TooManyTurns(HttpContext context)
-    {
-        context.Response.Headers.RetryAfter =
-            AgentTurnLimiter.RetryAfter.TotalSeconds.ToString(CultureInfo.InvariantCulture);
-
-        return ApiProblem.Create(
-            StatusCodes.Status429TooManyRequests,
-            LimitedCode,
-            "Too many agent turns. Try again later, or ask in answer mode.");
-    }
+    private static ProblemHttpResult Refuse(HttpContext context, TimeSpan wait) => RateLimitExtensions.CreateRejection(
+        context,
+        wait,
+        LimitedCode,
+        "Agent mode has reached its limit for now. Try again later, or ask in answer mode.");
 
     [LoggerMessage(LogLevel.Error, "Could not ask the model server what the model can do.")]
     private partial void LogSupportUnknown(Exception exception);

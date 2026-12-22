@@ -11,6 +11,10 @@ public sealed class AgentOptions
     [Range(1, 20)]
     public int MaxToolRounds { get; set; } = 6;
 
+    /// <summary>Calls of tools, however many a reply asks for. Further ones are refused and do nothing.</summary>
+    [Range(1, 100)]
+    public int MaxToolCalls { get; set; } = 12;
+
     [Range(typeof(TimeSpan), "00:00:10", "00:30:00")]
     public TimeSpan TimeLimit { get; set; } = TimeSpan.FromMinutes(3);
 
@@ -18,7 +22,7 @@ public sealed class AgentOptions
     public int PassagesPerSearch { get; set; } = 3;
 
     /// <summary>
-    /// Tokens of passages and summaries that a turn's tools may hand to the model. It keeps the conversation inside
+    /// Tokens that a turn's tools may hand to the model, whatever they are: passages, lists, summaries, errors. It keeps the conversation inside
     /// a small model's context window, which would otherwise lose the instructions first.
     /// </summary>
     [Range(500, 100_000)]

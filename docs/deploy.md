@@ -195,7 +195,7 @@ Check the current prices for your region.
 
 | Part | What to watch |
 |---|---|
-| Azure OpenAI | The app limits questions and uploads per address and in total over a day (`RateLimits:QuestionsPerDayTotal`, `UploadsPerDayTotal`). The deployment capacities cap the rate of spending |
+| Azure OpenAI | The app limits questions, agent turns and uploads per address and in total over a day (`RateLimits:QuestionsPerDayTotal`, `AgentModelCallsPerDayTotal`, `UploadsPerDayTotal`). An agent turn counts as one question and makes up to 13 model calls, which count in the agent total (400 a day). The deployment capacities cap the rate of spending |
 | Azure SQL | 100,000 vCore-seconds and 32 GB a month free. At the 0.5 vCore minimum that is about 55 hours awake. When it is used up the database pauses until next month and the site stops working |
 | Container Apps | Nothing runs while nobody visits. The monthly free grant covers about 100 hours of one 0.5 vCPU replica |
 | Log Analytics | 0.2 GB a day at most (`logDailyCapGb`) |

@@ -3,10 +3,12 @@ using Microsoft.Extensions.Logging;
 
 namespace Ragtime.IntegrationTests.Infrastructure;
 
-/// <summary>Collects what the app itself logs as an error.</summary>
-public sealed class ErrorLog : ILoggerProvider
+/// <summary>Collects what the app itself logs, from errors up unless told otherwise.</summary>
+public sealed class ErrorLog(LogLevel minimum = LogLevel.Error) : ILoggerProvider
 {
     private const string AppCategories = "Ragtime.Api";
+
+    private LogLevel Minimum { get; } = minimum;
 
     public ConcurrentQueue<string> Messages { get; } = new();
 
@@ -19,7 +21,7 @@ public sealed class ErrorLog : ILoggerProvider
     {
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
-        public bool IsEnabled(LogLevel logLevel) => isRecorded && logLevel >= LogLevel.Error;
+        public bool IsEnabled(LogLevel logLevel) => isRecorded && logLevel >= log.Minimum;
 
         public void Log<TState>(
             LogLevel logLevel,

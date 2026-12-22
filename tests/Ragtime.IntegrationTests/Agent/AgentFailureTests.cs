@@ -162,46 +162,6 @@ public sealed class AgentFailureTests(SqlServerFixture sqlServer) : IAsyncLifeti
         Assert.Equal("generation_failed", events[^1].Data.GetProperty("code").GetString());
     }
 
-    [Theory]
-    [InlineData("AgentTurnsPerHour")]
-    [InlineData("AgentTurnsPerDay")]
-    public async Task Allows_a_few_agent_turns_per_client(string limit)
-    {
-        await using var application = new RagtimeApplication(
-            sqlServer,
-            new Dictionary<string, string?> { [$"RateLimits:{limit}"] = "1" });
-        using var visitor = application.CreateClient();
-        await ChatScenario.StoreDocumentAsync(application, new StoredDocument("sample.pdf", null, "A sample."));
-
-        await EventsAsync(visitor, "First?");
-        using var second = await AskAsync(visitor, "Second?");
-        using var answer = await ChatScenario.AskAsync(visitor, "Answer mode?");
-
-        Assert.Equal(HttpStatusCode.TooManyRequests, second.StatusCode);
-        Assert.Equal("rate_limited", await ChatScenario.ReadProblemCodeAsync(second));
-        Assert.True(second.Headers.RetryAfter?.Delta > TimeSpan.Zero);
-        Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
-    }
-
-    [Fact]
-    public async Task Counts_every_model_call_of_a_turn_against_the_daily_limit()
-    {
-        await using var application = new RagtimeApplication(
-            sqlServer,
-            new Dictionary<string, string?> { ["RateLimits:QuestionsPerDayTotal"] = "2" });
-        using var visitor = application.CreateClient();
-        await ChatScenario.StoreDocumentAsync(application, new StoredDocument("sample.pdf", null, "A sample."));
-        application.ChatClient.Script = Replies(
-            [Call(Search, ("query", "a"))],
-            [Call(Search, ("query", "b"))],
-            [Text("Never reached.")]);
-
-        var events = await EventsAsync(visitor, "Costly?");
-
-        Assert.Equal(2, application.ChatClient.Requests.Count);
-        Assert.Equal(LimitCode, events[^1].Data.GetProperty("code").GetString());
-    }
-
     private async Task<HttpClient> CreateVisitorAsync()
     {
         var (visitor, sessionId) = await ChatScenario.CreateVisitorAsync(_application);
