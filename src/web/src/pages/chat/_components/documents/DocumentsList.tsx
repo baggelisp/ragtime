@@ -2,7 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { DocumentResponse } from '@/schemas/document.schema'
 import DocumentsCard from './DocumentsCard'
-import DocumentsLoadAlert from './DocumentsLoadAlert'
+import LoadAlert from '../LoadAlert'
 
 type DocumentsListProps = {
     documents: UseQueryResult<DocumentResponse[]>
@@ -19,14 +19,12 @@ const DocumentsList = ({ documents, onDelete }: DocumentsListProps) => {
     }
 
     if (!documents.data) {
-        return (
-            <DocumentsLoadAlert error={documents.error} onRetry={handleRetry} />
-        )
+        return <LoadAlert error={documents.error} onRetry={handleRetry} />
     }
 
     return (
         <div className="flex flex-col gap-2">
-            <DocumentsLoadAlert error={documents.error} onRetry={handleRetry} />
+            <LoadAlert error={documents.error} onRetry={handleRetry} />
             <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-1">
                 {documents.data.map((item) => (
                     <DocumentsCard

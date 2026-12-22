@@ -11,6 +11,7 @@ export const citationSchema = z.object({
 })
 
 export const doneSchema = z.object({
+    conversationId: z.string(),
     usage: z.object({
         promptTokens: z.number().nullable(),
         completionTokens: z.number().nullable(),
@@ -24,5 +25,5 @@ export type Citation = z.infer<typeof citationSchema>
 export type ChatEvent =
     | { type: 'token'; text: string }
     | { type: 'citation'; citation: Citation }
-    | { type: 'done' }
+    | { type: 'done'; conversationId: string }
     | { type: 'error'; code: string }

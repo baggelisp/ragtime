@@ -29,10 +29,16 @@ export class ChatEventUtility {
                     ? { type: 'citation', citation: citation.data }
                     : null
             }
-            case 'done':
-                return doneSchema.safeParse(payload).success
-                    ? { type: 'done' }
+            case 'done': {
+                const done = doneSchema.safeParse(payload)
+
+                return done.success
+                    ? {
+                          type: 'done',
+                          conversationId: done.data.conversationId,
+                      }
                     : null
+            }
             case 'error': {
                 const error = streamErrorSchema.safeParse(payload)
 

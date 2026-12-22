@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
     chatReducer,
+    createChatState,
     INITIAL_CHAT_STATE,
     type ChatAction,
 } from './chat.reducer'
@@ -42,7 +43,7 @@ describe('chatReducer', () => {
             asked,
             { type: 'failed', id: '1', code: 'network' },
             { type: 'asked', id: '2', question: 'r' },
-            { type: 'completed', id: '2' },
+            { type: 'completed', id: '2', conversationId: 'c' },
         ]
         const retried: ChatAction[] = [...actions, { type: 'retried', id: '1' }]
 
@@ -54,13 +55,47 @@ describe('chatReducer', () => {
         expect(latest(retried)).toBe('1')
     })
 
+    it('takes the conversation from a finished answer only', () => {
+        const after = (actions: ChatAction[]) =>
+            actions.reduce(chatReducer, INITIAL_CHAT_STATE).conversationId
+        const done: ChatAction = {
+            type: 'completed',
+            id: '1',
+            conversationId: 'c',
+        }
+
+        expect(after([asked])).toBeNull()
+        expect(after([asked, done])).toBe('c')
+        expect(after([asked, { type: 'stopped', id: '1' }, done])).toBeNull()
+    })
+
+    it('starts from a stored conversation', () => {
+        expect(createChatState(null)).toEqual(INITIAL_CHAT_STATE)
+
+        const state = createChatState({
+            id: 'c',
+            title: 'q',
+            exchanges: [
+                { id: 'e', question: 'q', answer: 'a', citations: [citation] },
+            ],
+        })
+
+        expect(state.conversationId).toBe('c')
+        expect(state.latestId).toBeNull()
+        expect(state.exchanges[0]).toMatchObject({
+            id: 'e',
+            status: 'done',
+            errorCode: null,
+        })
+    })
+
     it('collects tokens and citations, then completes', () => {
         const [exchange] = reduce([
             asked,
             { type: 'tokenReceived', id: '1', text: 'a' },
             { type: 'tokenReceived', id: '1', text: 'b' },
             { type: 'citationReceived', id: '1', citation },
-            { type: 'completed', id: '1' },
+            { type: 'completed', id: '1', conversationId: 'c' },
         ])
 
         expect(exchange).toMatchObject({

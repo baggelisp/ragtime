@@ -17,7 +17,7 @@ const STREAM = [
     'event: token\ndata: {"text":"Fines reach **35 million** "}\n\n',
     'event: token\ndata: {"text":"euros [1] [4]."}\n\n',
     `event: citation\ndata: ${JSON.stringify(CITATION)}\n\n`,
-    'event: done\ndata: {"usage":{"promptTokens":1,"completionTokens":1}}\n\n',
+    'event: done\ndata: {"conversationId":"c1","usage":{"promptTokens":1,"completionTokens":1}}\n\n',
 ].join('')
 
 const respond = (url: string) => {
@@ -48,6 +48,7 @@ const respond = (url: string) => {
 
 describe('ChatPage', () => {
     afterEach(() => {
+        window.history.replaceState(null, '', '/')
         vi.unstubAllGlobals()
     })
 
@@ -74,7 +75,7 @@ describe('ChatPage', () => {
             ([url]) => url === '/api/chat',
         )
         expect(chatCall?.[1]?.body).toBe(
-            '{"question":"How large are the fines?"}',
+            '{"question":"How large are the fines?","conversationId":null}',
         )
 
         await user.click(screen.getByRole('button', { name: /^Open source 1/ }))

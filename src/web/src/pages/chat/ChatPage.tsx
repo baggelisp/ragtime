@@ -1,19 +1,21 @@
 import { useTranslation } from 'react-i18next'
+import { useLocation, useMatch } from 'react-router'
 import { QUESTION_FIELD_ID } from '@/constants/element.constant'
-import type { Citation } from '@/schemas/chat.schema'
-import ChatAnnouncer from './_components/ChatAnnouncer'
-import ChatConversation from './_components/ChatConversation'
+import { CONVERSATION_PATH } from '@/constants/route.constant'
+import { routeStateSchema } from '@/schemas/route.schema'
 import ChatHeader from './_components/chat-header/ChatHeader'
-import ChatQuestionForm from './_components/chat-question-form/ChatQuestionForm'
-import DocumentsSection from './_components/documents/DocumentsSection'
-import PassageDialog from './_components/passage-dialog/PassageDialog'
-import { useChat } from './_hooks/useChat'
-import { useSelection } from './_hooks/useSelection'
+import ChatThread from './_components/chat-thread/ChatThread'
+import ChatSidebar from './_components/ChatSidebar'
 
 const ChatPage = () => {
     const { t } = useTranslation()
-    const chat = useChat()
-    const source = useSelection<Citation>()
+    const location = useLocation()
+    const match = useMatch(CONVERSATION_PATH)
+    const conversationId = match?.params.conversationId ?? null
+    const state = routeStateSchema.parse(location.state)
+    // Each history entry is its own view, except the one that names a new conversation.
+    const viewKey = state.viewKey ?? location.key
+    const isAsking = state.isAsking ?? false
 
     return (
         <div className="flex min-h-dvh flex-col">
@@ -25,23 +27,14 @@ const ChatPage = () => {
             </a>
             <ChatHeader />
             <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[19rem_minmax(0,1fr)]">
-                <DocumentsSection />
-                <main className="flex min-w-0 flex-1 flex-col">
-                    <ChatConversation
-                        exchanges={chat.exchanges}
-                        onAsk={chat.ask}
-                        onRetry={chat.retry}
-                        onOpenSource={source.select}
-                    />
-                    <ChatQuestionForm
-                        isStreaming={chat.isStreaming}
-                        onAsk={chat.ask}
-                        onStop={chat.stop}
-                    />
-                </main>
+                <ChatSidebar conversationId={conversationId} />
+                <ChatThread
+                    key={viewKey}
+                    conversationId={conversationId}
+                    viewKey={viewKey}
+                    isAsking={isAsking}
+                />
             </div>
-            <ChatAnnouncer exchange={chat.latest} />
-            <PassageDialog citation={source.selected} onClose={source.clear} />
         </div>
     )
 }
