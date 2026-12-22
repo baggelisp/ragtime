@@ -1,15 +1,22 @@
 import { useTranslation } from 'react-i18next'
+import type { Exchange } from '../../_hooks/chat.reducer'
 import type { SourceControls } from '../../_hooks/source-controls'
 import ChatSourcesList from './ChatSourcesList'
+import ChatSourcesNote from './ChatSourcesNote'
 
-type ChatSourcesProps = { exchangeId: string; sources: SourceControls }
+type ChatSourcesProps = {
+    exchange: Exchange
+    sources: SourceControls
+}
 
-const ChatSources = ({ exchangeId, sources }: ChatSourcesProps) => {
+const ChatSources = ({ exchange, sources }: ChatSourcesProps) => {
     const { t } = useTranslation()
-    const titleId = `sources-${exchangeId}`
+    const titleId = `sources-${exchange.id}`
     const count = sources.citations.length
 
-    if (count === 0) return null
+    const isFinished = exchange.status === 'done'
+
+    if (count === 0) return <ChatSourcesNote isVisible={isFinished} />
 
     return (
         <section

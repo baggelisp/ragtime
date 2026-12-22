@@ -67,7 +67,7 @@ describe('ChatPage', () => {
         const sources = await screen.findByRole('region', {
             name: 'Sources used',
         })
-        expect(within(sources).getByText('ai-act-penalties.pdf')).toBeVisible()
+        expect(within(sources).getByText('ai-act-penalties')).toBeVisible()
         expect(screen.getByText('35 million').tagName).toBe('STRONG')
         expect(screen.queryByRole('button', { name: /source 4/i })).toBeNull()
         const chatCall = fetchMock.mock.calls.find(

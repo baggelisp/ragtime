@@ -81,7 +81,8 @@
         "openSource": "Open source {{index}}: {{name}}"
     },
     "sources": {
-        "title": "Sources used"
+        "title": "Sources used",
+        "none": "This answer cites no passage from your documents."
     },
     "passage": {
         "source": "Source {{index}}",
@@ -107,7 +108,9 @@
         "tooManyFiles": "You can keep up to 5 files. Delete one first.",
         "sampleReadOnly": "Sample documents cannot be deleted.",
         "documentNotFound": "This document no longer exists.",
-        "passageNotFound": "This passage is no longer available. The document may have been deleted."
+        "passageNotFound": "This passage is no longer available. The document may have been deleted.",
+        "modelUnavailable": "The model cannot be reached right now. Try again in a moment.",
+        "crossSiteRequest": "The request was refused because it did not come from this site. Reload the page and try again."
     },
     "failures": {
         "noTextFound": "No text found. A scanned PDF has only images.",

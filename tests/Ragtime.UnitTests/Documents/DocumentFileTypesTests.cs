@@ -51,6 +51,16 @@ public sealed class DocumentFileTypesTests
         Assert.Equal("Heading\n\nLeft cell\n\nRight cell\n\nEnding", Extract("a.docx", bytes));
     }
 
+    [Fact]
+    public void Refuses_a_docx_with_markup_nested_too_deeply()
+    {
+        var bytes = DocumentFiles.NestedDocx(depth: 2000);
+
+        var exception = Assert.Throws<ExtractionException>(() => Extract("a.docx", bytes));
+
+        Assert.Equal("file_unreadable", exception.FailureCode);
+    }
+
     [Theory]
     [InlineData("utf-8")]
     [InlineData("utf-16")]

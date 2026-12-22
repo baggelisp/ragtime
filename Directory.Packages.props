@@ -33,6 +33,7 @@
     <PackageVersion Include="System.IO.Hashing" Version="10.0.16" />
     <PackageVersion Include="System.Numerics.Tensors" Version="11.0.1" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>

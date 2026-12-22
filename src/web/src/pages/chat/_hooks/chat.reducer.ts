@@ -11,7 +11,11 @@ export type Exchange = {
     errorCode: string | null
 }
 
-export type ChatState = { exchanges: Exchange[] }
+export type ChatState = {
+    exchanges: Exchange[]
+    /** The exchange whose answer started last: a retry can be an older one. */
+    latestId: string | null
+}
 
 export type ChatAction =
     | { type: 'asked'; id: string; question: string }
@@ -22,7 +26,10 @@ export type ChatAction =
     | { type: 'stopped'; id: string }
     | { type: 'retried'; id: string }
 
-export const INITIAL_CHAT_STATE: ChatState = { exchanges: [] }
+export const INITIAL_CHAT_STATE: ChatState = {
+    exchanges: [],
+    latestId: null,
+}
 
 const createExchange = (id: string, question: string): Exchange => ({
     id,
@@ -66,10 +73,14 @@ export const chatReducer = (
     if (action.type === 'asked') {
         const exchange = createExchange(action.id, action.question)
 
-        return { exchanges: [...state.exchanges, exchange] }
+        return {
+            exchanges: [...state.exchanges, exchange],
+            latestId: action.id,
+        }
     }
 
     return {
+        latestId: action.type === 'retried' ? action.id : state.latestId,
         exchanges: state.exchanges.map((exchange) =>
             exchange.id === action.id
                 ? applyAction(exchange, action)

@@ -31,7 +31,7 @@ const decideText = ({ exchange, t }: DecideTextParams) => {
         return t('chat.thinking')
     }
 
-    return ''
+    return null
 }
 
 export default ChatExchangeStatus

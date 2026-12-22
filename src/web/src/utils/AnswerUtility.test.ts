@@ -7,7 +7,9 @@ const describeBlocks = (blocks: AnswerBlock[]) =>
         const texts = lines.map((line) =>
             line.segments
                 .map((segment) => {
-                    if (segment.type === 'citation') return `{${segment.index}}`
+                    if (segment.type === 'citations') {
+                        return `{${segment.indexes.join(' ')}}`
+                    }
 
                     return segment.isBold
                         ? `<b>${segment.text}</b>`
@@ -60,7 +62,13 @@ describe('AnswerUtility.parse', () => {
             ['paragraph', 'a{1} b [2][0]'],
         ])
         expect(parse('a [1, 2] b [1, 3]', [1, 2])).toEqual([
-            ['paragraph', 'a{1}{2} b{1}[3]'],
+            ['paragraph', 'a{1 2} b{1}[3]'],
+        ])
+    })
+
+    it('keeps neighbouring markers in one group', () => {
+        expect(parse('a [1][2] [3].', [1, 2, 3])).toEqual([
+            ['paragraph', 'a{1 2 3}.'],
         ])
     })
 

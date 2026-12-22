@@ -1,5 +1,7 @@
 import { ArrowUp, Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { QUESTION_FIELD_ID } from '@/constants/element.constant'
+import { useFocusRescue } from '../../_hooks/useFocusRescue'
 
 type ChatQuestionFormActionProps = {
     isStreaming: boolean
@@ -11,12 +13,14 @@ const ChatQuestionFormAction = ({
     onStop,
 }: ChatQuestionFormActionProps) => {
     const { t } = useTranslation()
+    const rescueRef = useFocusRescue(QUESTION_FIELD_ID)
 
     // The keys keep a click on Stop from landing on a button that just became Send.
     if (isStreaming) {
         return (
             <button
                 key="stop"
+                ref={rescueRef}
                 type="button"
                 onClick={onStop}
                 className="flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-accent px-3 md:px-4 text-sm font-semibold"

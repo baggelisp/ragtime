@@ -1,6 +1,6 @@
 import type { AnswerSegment } from '@/utils/AnswerUtility'
 import type { SourceControls } from '../../_hooks/source-controls'
-import ChatAnswerCitation from './ChatAnswerCitation'
+import ChatAnswerCitationList from './ChatAnswerCitationList'
 
 type ChatAnswerSegmentProps = {
     segment: AnswerSegment
@@ -8,13 +8,12 @@ type ChatAnswerSegmentProps = {
 }
 
 const ChatAnswerSegment = ({ segment, sources }: ChatAnswerSegmentProps) => {
-    if (segment.type === 'citation') {
-        const citation = sources.citations.find(
-            (candidate) => candidate.index === segment.index,
-        )
-
+    if (segment.type === 'citations') {
         return (
-            <ChatAnswerCitation citation={citation ?? null} sources={sources} />
+            <ChatAnswerCitationList
+                indexes={segment.indexes}
+                sources={sources}
+            />
         )
     }
     if (segment.isBold) {

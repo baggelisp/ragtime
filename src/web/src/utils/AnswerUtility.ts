@@ -1,6 +1,6 @@
 export type AnswerSegment =
     | { type: 'text'; key: number; text: string; isBold: boolean }
-    | { type: 'citation'; key: number; index: number }
+    | { type: 'citations'; key: number; indexes: number[] }
 
 export type AnswerLine = { key: number; segments: AnswerSegment[] }
 
@@ -134,21 +134,27 @@ export class AnswerUtility {
                     return
                 }
 
+                const cited: number[] = []
+                let uncited = ''
                 indexes.forEach((index) => {
-                    if (!citedIndexes.includes(index)) {
-                        pending += `[${index}]`
-
-                        return
-                    }
-                    // A marker hugs the claim it belongs to.
-                    pending = pending.trimEnd()
-                    flush()
-                    segments.push({
-                        type: 'citation',
-                        key: segments.length,
-                        index,
-                    })
+                    if (citedIndexes.includes(index)) cited.push(index)
+                    else uncited += `[${index}]`
                 })
+
+                // A marker hugs the claim it belongs to.
+                pending = pending.trimEnd()
+                flush()
+                const previous = segments.at(-1)
+                if (previous?.type === 'citations') {
+                    previous.indexes.push(...cited)
+                } else {
+                    segments.push({
+                        type: 'citations',
+                        key: segments.length,
+                        indexes: cited,
+                    })
+                }
+                pending = uncited
             })
             flush()
         })

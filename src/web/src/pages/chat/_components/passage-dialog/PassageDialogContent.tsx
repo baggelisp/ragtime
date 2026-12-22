@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Citation } from '@/schemas/chat.schema'
+import { FileNameUtility } from '@/utils/FileNameUtility'
 import { usePassage } from '../../_hooks/usePassage'
 import PassageDialogBody from './PassageDialogBody'
 
@@ -12,6 +13,7 @@ const PassageDialogContent = ({
 }: PassageDialogContentProps) => {
     const { t } = useTranslation()
     const passage = usePassage(citation)
+    const title = FileNameUtility.toTitle(citation.documentName)
 
     return (
         <div className="flex flex-col gap-4">
@@ -22,9 +24,10 @@ const PassageDialogContent = ({
                     </p>
                     <h2
                         id={titleId}
-                        className="font-serif text-xl font-bold break-words"
+                        title={citation.documentName}
+                        className="font-serif text-xl leading-snug font-bold text-balance break-words"
                     >
-                        {citation.documentName}
+                        {title}
                     </h2>
                 </div>
                 <form method="dialog">

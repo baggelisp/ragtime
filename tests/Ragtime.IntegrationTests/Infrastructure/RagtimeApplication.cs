@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
 using Ragtime.Api.Ai;
 using Ragtime.Api.Data;
+using Ragtime.Api.Documents;
 
 namespace Ragtime.IntegrationTests.Infrastructure;
 
@@ -19,6 +20,7 @@ public sealed class RagtimeApplication(
     SqlServerFixture sqlServer,
     IReadOnlyDictionary<string, string?>? settings = null) : WebApplicationFactory<Program>
 {
+    private static readonly TimeSpan SeedingPatience = TimeSpan.FromSeconds(30);
     private readonly string _databaseName = $"ragtime_{Guid.NewGuid():N}";
 
     public FakeChatClient ChatClient { get; } = new();
@@ -50,6 +52,18 @@ public sealed class RagtimeApplication(
             services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(EmbeddingGenerator);
             services.AddSingleton<TimeProvider>(Time);
         });
+    }
+
+    /// <summary>
+    /// Returns once the samples are seeded. Seeding removes samples without a file, so a test that stores a sample
+    /// straight into the database has to come after it.
+    /// </summary>
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var host = base.CreateHost(builder);
+        host.Services.GetRequiredService<SampleSeedingSignal>().Completed.Wait(SeedingPatience);
+
+        return host;
     }
 
     public override async ValueTask DisposeAsync()

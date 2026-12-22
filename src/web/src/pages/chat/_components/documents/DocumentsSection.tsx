@@ -1,5 +1,6 @@
 import { ChevronDown, Library } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { DOCUMENTS_HEADING_ID } from '@/constants/element.constant'
 import type { DocumentResponse } from '@/schemas/document.schema'
 import { ErrorUtility } from '@/utils/ErrorUtility'
 import { HttpUtility } from '@/utils/HttpUtility'
@@ -64,7 +65,11 @@ const DocumentsSection = () => {
                     data-open={panel.isOn}
                     className="hidden flex-col gap-5 p-4 data-[open=true]:flex lg:flex lg:p-5"
                 >
-                    <h2 className="hidden text-xs font-semibold tracking-widest text-muted uppercase lg:block">
+                    <h2
+                        id={DOCUMENTS_HEADING_ID}
+                        tabIndex={-1}
+                        className="sr-only text-xs font-semibold tracking-widest text-muted uppercase lg:not-sr-only"
+                    >
                         {t('documents.title')}
                     </h2>
                     <DocumentsList

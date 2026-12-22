@@ -1,10 +1,12 @@
 import type { Citation } from '@/schemas/chat.schema'
+import { FileNameUtility } from '@/utils/FileNameUtility'
 import type { SourceControls } from '../../_hooks/source-controls'
 
 type ChatSourcesCardProps = { citation: Citation; sources: SourceControls }
 
 const ChatSourcesCard = ({ citation, sources }: ChatSourcesCardProps) => {
     const isActive = sources.activeIndex === citation.index
+    const title = FileNameUtility.toTitle(citation.documentName)
     const handleOpen = () => sources.open(citation)
     const handleActivate = () => sources.activate(citation.index)
     const handleDeactivate = () => sources.activate(null)
@@ -26,8 +28,11 @@ const ChatSourcesCard = ({ citation, sources }: ChatSourcesCardProps) => {
                     {citation.index}
                 </span>
                 <span className="flex min-w-0 flex-col gap-1">
-                    <span className="text-sm font-semibold break-words">
-                        {citation.documentName}
+                    <span
+                        title={citation.documentName}
+                        className="text-sm leading-snug font-semibold text-pretty break-words"
+                    >
+                        {title}
                     </span>
                     <span className="line-clamp-3 font-serif text-sm leading-relaxed text-muted">
                         {citation.preview}

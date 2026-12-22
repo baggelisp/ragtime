@@ -10,6 +10,8 @@
   the parent, one level deep.
 - `src/utils/` holds static-method classes (`DateUtility.formatDate(...)`),
   never loose functions. Each method has tests for null, empty and zero.
+- `src/api/` holds one static-method class per resource (`DocumentsApi.list(…)`);
+  `src/schemas/` holds the zod schemas and their inferred types, `<domain>.schema.ts`.
 - Constants used by several files: `src/constants/<domain>.constant.ts`.
 
 ## Components
@@ -61,6 +63,8 @@
 
 - All visible text goes through `useTranslation`; keys are static literals and
   exist in both `en.json` and `el.json`. Plurals through i18n. No em dashes.
+- A code from the API may pick its text through a typed map to literal keys
+  (`as const`), so the key type stays a union of real keys.
 
 ## TypeScript
 

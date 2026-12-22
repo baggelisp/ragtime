@@ -37,6 +37,23 @@ describe('chatReducer', () => {
         })
     })
 
+    it('remembers the exchange that started last, also after a retry', () => {
+        const actions: ChatAction[] = [
+            asked,
+            { type: 'failed', id: '1', code: 'network' },
+            { type: 'asked', id: '2', question: 'r' },
+            { type: 'completed', id: '2' },
+        ]
+        const retried: ChatAction[] = [...actions, { type: 'retried', id: '1' }]
+
+        const latest = (list: ChatAction[]) =>
+            list.reduce(chatReducer, INITIAL_CHAT_STATE).latestId
+
+        expect(latest([])).toBeNull()
+        expect(latest(actions)).toBe('2')
+        expect(latest(retried)).toBe('1')
+    })
+
     it('collects tokens and citations, then completes', () => {
         const [exchange] = reduce([
             asked,

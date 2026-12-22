@@ -10,20 +10,28 @@ type DecideLabelParams = {
     t: TFunction
 }
 
+type DecideDescriptionParams = {
+    model: ModelResponse | null
+    label: string
+    t: TFunction
+}
+
 const ChatHeaderModelBadge = () => {
     const { t } = useTranslation()
     const query = useModel()
     const model = query.data ?? null
     const label = decideLabel({ model, isError: query.isError, t })
-    const description = decideDescription({ model, isError: query.isError, t })
-    const isReady = model?.isReady ?? false
+
+    if (!label) return null
+
+    const description = decideDescription({ model, label, t })
+    const isReady = Boolean(model?.isReady)
 
     return (
         <p
             role="status"
             title={description}
-            data-visible={label !== ''}
-            className="hidden max-w-full items-center gap-2 text-xs data-[visible=true]:flex md:max-w-64 md:rounded-full md:border md:border-on-masthead/25 md:px-3 md:py-1.5"
+            className="flex max-w-full items-center gap-2 text-xs md:max-w-64 md:rounded-full md:border md:border-on-masthead/25 md:px-3 md:py-1.5"
         >
             <span
                 aria-hidden="true"
@@ -40,16 +48,15 @@ const decideLabel = ({ model, isError, t }: DecideLabelParams) => {
     if (model) return t('header.modelPreparing')
     if (isError) return t('header.modelUnavailable')
 
-    return ''
+    return null
 }
 
-const decideDescription = ({ model, isError, t }: DecideLabelParams) => {
-    if (!model?.isReady) return decideLabel({ model, isError, t })
+const decideDescription = ({ model, label, t }: DecideDescriptionParams) => {
+    if (!model?.isReady) return label
 
-    return t('header.modelReady', {
-        model: model.chatModel,
-        provider: ModelUtility.decideProviderName(model.provider),
-    })
+    const provider = ModelUtility.decideProviderName(model.provider)
+
+    return t('header.modelReady', { model: model.chatModel, provider })
 }
 
 export default ChatHeaderModelBadge

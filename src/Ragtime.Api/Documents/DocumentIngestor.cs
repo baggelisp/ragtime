@@ -1,7 +1,6 @@
 using Microsoft.Data.SqlTypes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Options;
 using Ragtime.Api.Ai;
 using Ragtime.Api.Data;
 using Ragtime.Api.Data.Entities;
@@ -13,10 +12,11 @@ internal sealed class DocumentIngestor(
     RagtimeDbContext database,
     IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator,
     TextChunker chunker,
-    IOptions<DocumentsOptions> options,
+    IsolatedTextExtractor textExtractor,
     AiSettings aiSettings)
 {
     private const int EmbeddingBatchSize = 16;
+    private const int MaxAttempts = 3;
 
     /// <summary>Does nothing when the document is gone or no longer waiting.</summary>
     public async Task IngestAsync(Guid documentId, CancellationToken cancellationToken)
@@ -24,23 +24,28 @@ internal sealed class DocumentIngestor(
         var upload = await database.Documents
             .AsNoTracking()
             .Where(document => document.Id == documentId && document.Status == DocumentStatus.Processing)
-            .Select(document => new { document.Name, Bytes = document.Content == null ? null : document.Content.Bytes })
+            .Select(document => new
+            {
+                document.Name,
+                document.IngestionAttempts,
+                Bytes = document.Content == null ? null : document.Content.Bytes,
+            })
             .SingleOrDefaultAsync(cancellationToken);
         if (upload is null) return;
 
         var type = DocumentFileTypes.DecideTypeOrNull(upload.Name);
-        if (upload.Bytes is null || type is null)
+        if (upload.Bytes is null || type is null || upload.IngestionAttempts >= MaxAttempts)
         {
             await MarkFailedAsync(documentId, DocumentFailureCodes.IngestionFailed, cancellationToken);
             return;
         }
 
+        await CountAttemptAsync(documentId, cancellationToken);
+
         string text;
         try
         {
-            text = DocumentFileTypes.ExtractText(new DocumentFile(type.Value, upload.Bytes), new ExtractionLimits(
-                options.Value.MaxExtractedCharacters,
-                options.Value.MaxUncompressedBytes));
+            text = await textExtractor.ExtractAsync(new DocumentFile(type.Value, upload.Bytes), cancellationToken);
         }
         catch (ExtractionException exception)
         {
@@ -67,6 +72,16 @@ internal sealed class DocumentIngestor(
                 await DeleteContentAsync(documentId, token);
             },
             cancellationToken);
+
+    /// <summary>Saved before any parsing, which might take the whole app down.</summary>
+    private Task<int> CountAttemptAsync(Guid documentId, CancellationToken cancellationToken) =>
+        database.Documents
+            .Where(document => document.Id == documentId && document.Status == DocumentStatus.Processing)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    document => document.IngestionAttempts,
+                    document => document.IngestionAttempts + 1),
+                cancellationToken);
 
     private async Task<List<Chunk>> EmbedAsync(Passages passages, CancellationToken cancellationToken)
     {

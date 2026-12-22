@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { QUESTION_FIELD_ID } from '@/constants/element.constant'
 import type { Citation } from '@/schemas/chat.schema'
 import ChatAnnouncer from './_components/ChatAnnouncer'
 import ChatConversation from './_components/ChatConversation'
@@ -8,8 +9,6 @@ import DocumentsSection from './_components/documents/DocumentsSection'
 import PassageDialog from './_components/passage-dialog/PassageDialog'
 import { useChat } from './_hooks/useChat'
 import { useSelection } from './_hooks/useSelection'
-
-const QUESTION_FIELD_ID = 'question'
 
 const ChatPage = () => {
     const { t } = useTranslation()
@@ -35,14 +34,13 @@ const ChatPage = () => {
                         onOpenSource={source.select}
                     />
                     <ChatQuestionForm
-                        fieldId={QUESTION_FIELD_ID}
                         isStreaming={chat.isStreaming}
                         onAsk={chat.ask}
                         onStop={chat.stop}
                     />
                 </main>
             </div>
-            <ChatAnnouncer exchanges={chat.exchanges} />
+            <ChatAnnouncer exchange={chat.latest} />
             <PassageDialog citation={source.selected} onClose={source.clear} />
         </div>
     )
