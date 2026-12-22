@@ -27,11 +27,12 @@ const ChatExchangeStatus = ({ exchange }: ChatExchangeStatusProps) => {
 
 const decideText = ({ exchange, t }: DecideTextParams) => {
     if (exchange.status === 'stopped') return t('chat.stopped')
-    if (exchange.status === 'streaming' && !exchange.answer) {
-        return t('chat.thinking')
-    }
+    if (exchange.status !== 'streaming' || exchange.answer) return null
+    // A running step already says what is going on.
+    if (exchange.steps.some((step) => step.status === 'started')) return null
+    if (exchange.steps.length > 0) return t('chat.working')
 
-    return null
+    return t('chat.thinking')
 }
 
 export default ChatExchangeStatus

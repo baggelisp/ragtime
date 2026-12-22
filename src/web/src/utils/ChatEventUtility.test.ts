@@ -45,4 +45,26 @@ describe('ChatEventUtility.decode', () => {
             }),
         ).toEqual({ type: 'error', code: 'generation_failed' })
     })
+
+    it('reads a tool step, also for a tool it does not know', () => {
+        const payload = {
+            id: '1',
+            name: 'read_minds',
+            status: 'started',
+            detail: null,
+        }
+
+        expect(
+            ChatEventUtility.decode({
+                event: 'tool',
+                data: JSON.stringify(payload),
+            }),
+        ).toEqual({ type: 'tool', step: payload })
+    })
+
+    it('skips a tool step it cannot read', () => {
+        expect(
+            ChatEventUtility.decode({ event: 'tool', data: '{"id":"1"}' }),
+        ).toBeNull()
+    })
 })

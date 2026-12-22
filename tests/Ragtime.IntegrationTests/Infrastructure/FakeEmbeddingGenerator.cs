@@ -12,15 +12,22 @@ public sealed class FakeEmbeddingGenerator : IEmbeddingGenerator<string, Embeddi
 
     public Exception? Failure { get; set; }
 
-    public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
+    /// <summary>Awaited before answering, to stand for a slow model.</summary>
+    public Func<CancellationToken, Task>? Hold { get; set; }
+
+    public int Calls { get; private set; }
+
+    public async Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
         IEnumerable<string> values,
         EmbeddingGenerationOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        if (Failure is not null) return Task.FromException<GeneratedEmbeddings<Embedding<float>>>(Failure);
+        Calls++;
+        if (Hold is not null) await Hold(cancellationToken);
+        if (Failure is not null) throw Failure;
 
-        return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(
-            values.Select(value => new Embedding<float>(Embed(value)))));
+        return new GeneratedEmbeddings<Embedding<float>>(
+            values.Select(value => new Embedding<float>(Embed(value))));
     }
 
     public static float[] Embed(string text)

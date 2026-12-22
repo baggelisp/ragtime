@@ -7,6 +7,7 @@ type ChatExchangeListProps = {
     isBlocked: boolean
     exchanges: Exchange[]
     onRetry: (exchange: Exchange) => void
+    onAnswerInstead: (exchange: Exchange) => void
     onOpenSource: (citation: Citation) => void
 }
 
@@ -14,6 +15,7 @@ const ChatExchangeList = ({
     isBlocked,
     exchanges,
     onRetry,
+    onAnswerInstead,
     onOpenSource,
 }: ChatExchangeListProps) => {
     const { t } = useTranslation()
@@ -29,6 +31,7 @@ const ChatExchangeList = ({
                     exchange={exchange}
                     isBlocked={isBlocked}
                     onRetry={onRetry}
+                    onAnswerInstead={onAnswerInstead}
                     onOpenSource={onOpenSource}
                 />
             ))}

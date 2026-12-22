@@ -8,7 +8,8 @@ public sealed record AiSettings(
     string ChatModel,
     string EmbeddingModel,
     int MaxOutputTokens,
-    int OllamaContextTokens)
+    int OllamaContextTokens,
+    bool SupportsTools)
 {
     private static readonly Dictionary<AiProvider, AiProviderDefaults> Defaults = new()
     {
@@ -30,7 +31,8 @@ public sealed record AiSettings(
             DecideModelOrNull(options.EmbeddingModel, defaults.EmbeddingModel)
                 ?? throw MissingSetting(options.Provider, nameof(AiOptions.EmbeddingModel)),
             options.MaxOutputTokens,
-            options.OllamaContextTokens);
+            options.OllamaContextTokens,
+            options.SupportsTools);
     }
 
     private static string? DecideModelOrNull(string? configured, string? fallback) =>

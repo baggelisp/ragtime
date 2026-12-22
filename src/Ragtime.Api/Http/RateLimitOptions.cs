@@ -9,6 +9,20 @@ public sealed class RateLimitOptions
     [Range(1, int.MaxValue)]
     public int QuestionsPerHour { get; set; } = 20;
 
+    /// <summary>
+    /// Agent turns one client may start in an hour. A turn also counts as one question.
+    /// </summary>
+    [Range(1, int.MaxValue)]
+    public int AgentTurnsPerHour { get; set; } = 5;
+
+    /// <summary>Keeps one client from using most of the model calls that agent turns share.</summary>
+    [Range(1, int.MaxValue)]
+    public int AgentTurnsPerDay { get; set; } = 10;
+
+    /// <summary>Model calls all agent turns together may make in a day, summaries included.</summary>
+    [Range(1, int.MaxValue)]
+    public int AgentModelCallsPerDayTotal { get; set; } = 400;
+
     [Range(1, int.MaxValue)]
     public int UploadsPerHour { get; set; } = 20;
 

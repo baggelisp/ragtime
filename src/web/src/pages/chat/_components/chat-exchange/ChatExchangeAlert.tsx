@@ -8,12 +8,14 @@ type ChatExchangeAlertProps = {
     isBlocked: boolean
     exchange: Exchange
     onRetry: (exchange: Exchange) => void
+    onAnswerInstead: (exchange: Exchange) => void
 }
 
 const ChatExchangeAlert = ({
     isBlocked,
     exchange,
     onRetry,
+    onAnswerInstead,
 }: ChatExchangeAlertProps) => {
     const { t } = useTranslation()
     const message = t(ErrorUtility.decideMessageKey(exchange.errorCode))
@@ -36,6 +38,7 @@ const ChatExchangeAlert = ({
                 exchange={exchange}
                 isBlocked={isBlocked}
                 onRetry={onRetry}
+                onAnswerInstead={onAnswerInstead}
             />
         </div>
     )

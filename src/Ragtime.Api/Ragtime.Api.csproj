@@ -4,6 +4,7 @@
     <ProjectReference Include="../Ragtime.ServiceDefaults/Ragtime.ServiceDefaults.csproj" />
     <PackageReference Include="Azure.Identity" />
     <PackageReference Include="DocumentFormat.OpenXml" />
+    <PackageReference Include="Microsoft.Agents.AI" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />

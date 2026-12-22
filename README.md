@@ -21,6 +21,13 @@ each claim carries a number that opens the exact passage it came from. If the
 documents don't contain the answer, it says so. It runs just as well on a
 **local LLM**, with no key and nothing leaving your machine.
 
+- **Follow-ups and history:** ask on, and return to earlier conversations.
+- **Collections:** group your documents and choose which ones a question searches.
+- **Agent mode:** the model searches several times and summarises whole documents,
+  showing each step.
+- **MCP server:** use the same documents from other MCP clients: see
+  [docs/mcp.md](docs/mcp.md).
+
 ## Run locally in 2 commands
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download),
@@ -41,7 +48,7 @@ models (about 2.6 GB); the header shows when the model is ready.
 |---|---|---|
 | **Ollama** | Default, no key needed | Uses an Ollama already running on your machine (it can use the GPU), otherwise starts one in Docker. Missing models are pulled for you. |
 | **Azure OpenAI** | Hosted | `Provider=AzureOpenAI`, `Endpoint`, and `ApiKey` or a managed identity |
-| **OpenAI-compatible** | LM Studio, llama.cpp, vLLM and others | `Provider=OpenAICompatible`, `Endpoint`, `ChatModel`, `EmbeddingModel` |
+| **OpenAI-compatible** | LM Studio, llama.cpp, vLLM and others | `Provider=OpenAICompatible`, `Endpoint`, `ChatModel`, `EmbeddingModel`, and `SupportsTools=false` if the chat model cannot use tools |
 
 Set them once as user secrets, outside the repo:
 
@@ -62,7 +69,9 @@ Each document remembers which model embedded it, so switching is safe: samples
 are embedded again, and vectors of different models are never compared. The
 default `embeddinggemma` finds passages across languages, so a Greek question can
 match an English document. The default `llama3.2:3b` is small and answers best in
-English; pick a larger chat model for other languages, or for exact figures.
+English; pick a larger chat model for other languages, for exact figures and for
+agent mode, which needs a model that can use tools. Ollama says whether its model
+can. The other providers are assumed to, unless `Ai:SupportsTools` is `false`.
 
 ## Architecture
 
@@ -91,7 +100,11 @@ send the citations the answer really used.
 | `GET` | `/api/documents` | Samples and your own documents, with their status |
 | `DELETE` | `/api/documents/{id}` | Delete one of your documents |
 | `GET` | `/api/documents/{id}/chunks/{chunkId}` | The full text of a cited passage |
-| `POST` | `/api/chat` | `{ "question": "…" }` → a stream of `token`, `citation` and `done` events |
+| `POST` | `/api/chat` | `{ "question": "…", "conversationId": null, "collectionIds": null, "mode": "answer" }` → a stream of `token`, `citation`, `tool` (agent mode) and `done` events |
+| `GET` | `/api/conversations` | Your conversations |
+| `GET`, `DELETE` | `/api/conversations/{id}` | Read or delete one of them |
+| `GET`, `POST` | `/api/collections` | The collections you can search; create one |
+| `DELETE` | `/api/collections/{id}` | Delete one of yours with its documents |
 | `GET` | `/api/model` | Which model answers, and whether it is ready |
 
 ```
@@ -102,7 +115,7 @@ event: citation
 data: {"index":1,"documentId":"…","documentName":"…","chunkId":"…","preview":"…"}
 
 event: done
-data: {"usage":{"promptTokens":1830,"completionTokens":212}}
+data: {"conversationId":"…","usage":{"promptTokens":1830,"completionTokens":212}}
 ```
 
 </details>
@@ -123,8 +136,17 @@ and closing the request cancels the model call.
 padded with zeros to 1536 dimensions. That leaves cosine distance unchanged and
 avoids a schema per model.
 
-**Citations are checked.** A source is shown only if the answer refers to a
-passage it was really given. Invented numbers stay plain text.
+**Citations are checked.** Small models often quote one passage and write the
+number of another. While the answer streams, the words of each claim are compared
+with the passages, and a number that clearly points at the wrong one is corrected.
+A claim in the model's own words keeps its number. Numbers of passages that do not
+exist stay plain text.
+
+**The agent cannot widen its own reach.** Its three tools only read, and take
+nothing but what to look for. Whose documents and which collections they search is
+set on the server, so an instruction hidden in a document cannot change it. Each
+turn is capped: 6 rounds and 12 calls of tools, 5,000 tokens of tool results, 6
+model calls for summaries and 3 minutes.
 
 **Files are parsed in a separate process.** A small crafted PDF can unpack to
 gigabytes. The parser runs with its own memory and time limit, so a bad file
@@ -132,7 +154,7 @@ fails alone.
 
 ## Built for a public demo
 
-- Limits per address (20 questions an hour and 50 a day, 20 uploads an hour and a day) and a daily total for everyone
+- Limits per address (20 questions an hour and 50 a day, 5 agent turns an hour and 10 a day, 20 uploads a day) and daily totals for everyone. Agent mode has its own total of 400 model calls a day, so running out of it leaves answer mode working
 - An output token cap on every completion, and a monthly budget alert in Azure
 - Uploads and conversations are visible only to their visitor and deleted 24 hours after they were created
 - Model output is rendered as text: no HTML, links or images

@@ -13,6 +13,11 @@ public sealed class FakeChatClient : IChatClient
 
     public Exception? Failure { get; set; }
 
+    /// <summary>
+    /// What to reply to each call instead of the answer, given the conversation so far: text, tool calls or both.
+    /// </summary>
+    public Func<IReadOnlyList<ChatMessage>, ChatOptions?, CancellationToken, Task<AIContent[]>>? Script { get; set; }
+
     public List<IReadOnlyList<ChatMessage>> Requests { get; } = [];
 
     public List<ChatOptions?> Options { get; } = [];
@@ -31,6 +36,17 @@ public sealed class FakeChatClient : IChatClient
         Requests.Add([.. messages]);
         Options.Add(options);
 
+        if (Script is not null)
+        {
+            foreach (var content in await Script(Requests[^1], options, cancellationToken))
+            {
+                yield return new ChatResponseUpdate(ChatRole.Assistant, [content]);
+            }
+
+            yield return CreateUsage();
+            yield break;
+        }
+
         foreach (var word in Answer.Split(' ').Select((word, index) => index == 0 ? word : " " + word))
         {
             await Task.Yield();
@@ -40,14 +56,16 @@ public sealed class FakeChatClient : IChatClient
 
         if (Failure is not null) throw Failure;
 
-        yield return new ChatResponseUpdate(
-            ChatRole.Assistant,
-            [new UsageContent(new UsageDetails
-            {
-                InputTokenCount = PromptTokens,
-                OutputTokenCount = CompletionTokens,
-            })]);
+        yield return CreateUsage();
     }
+
+    private static ChatResponseUpdate CreateUsage() => new(
+        ChatRole.Assistant,
+        [new UsageContent(new UsageDetails
+        {
+            InputTokenCount = PromptTokens,
+            OutputTokenCount = CompletionTokens,
+        })]);
 
     public object? GetService(Type serviceType, object? serviceKey = null) => null;
 

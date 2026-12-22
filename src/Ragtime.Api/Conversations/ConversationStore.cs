@@ -12,9 +12,6 @@ public sealed partial class ConversationStore(
     TimeProvider timeProvider,
     ILogger<ConversationStore> logger)
 {
-    private const string LockPrefix = "conversations:";
-    private const int LockTimeoutMilliseconds = 10_000;
-
     /// <summary>Null when the session has no such conversation.</summary>
     public async Task<ConversationHistory?> FindHistoryOrNullAsync(
         Guid conversationId,
@@ -50,7 +47,8 @@ public sealed partial class ConversationStore(
 
         try
         {
-            var isStored = await database.Database.CreateExecutionStrategy().ExecuteAsync(
+            var isStored = await database.WithConversationLockAsync(
+                exchange.SessionId,
                 token => TrySaveAsync(exchange, conversationId, messageId, token),
                 cancellationToken);
 
@@ -66,7 +64,7 @@ public sealed partial class ConversationStore(
 
     /// <summary>
     /// Runs under a database lock per session, so that two tabs cannot take the same place in a conversation or
-    /// pass a limit together.
+    /// pass a limit together. What it changes is committed, so it decides before it writes.
     /// </summary>
     private async Task<bool> TrySaveAsync(
         FinishedExchange exchange,
@@ -74,10 +72,6 @@ public sealed partial class ConversationStore(
         Guid messageId,
         CancellationToken cancellationToken)
     {
-        database.ChangeTracker.Clear();
-        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        await LockSessionAsync(exchange.SessionId, cancellationToken);
-
         if (await database.Messages.AnyAsync(message => message.Id == messageId, cancellationToken)) return true;
 
         var now = timeProvider.GetUtcNow();
@@ -96,6 +90,11 @@ public sealed partial class ConversationStore(
         }
         else
         {
+            index = await database.Messages.CountAsync(
+                message => message.ConversationId == conversationId,
+                cancellationToken);
+            if (index >= ConversationLimits.MaxExchanges) return false;
+
             // Updating first locks the row, so a delete has to wait until the message is in and takes it along.
             var updated = await database.Conversations
                 .Where(conversation => conversation.Id == conversationId
@@ -104,11 +103,6 @@ public sealed partial class ConversationStore(
                     setters => setters.SetProperty(conversation => conversation.UpdatedAt, now),
                     cancellationToken);
             if (updated == 0) return false;
-
-            index = await database.Messages.CountAsync(
-                message => message.ConversationId == conversationId,
-                cancellationToken);
-            if (index >= ConversationLimits.MaxExchanges) return false;
         }
 
         database.Messages.Add(new Message
@@ -122,7 +116,6 @@ public sealed partial class ConversationStore(
             CreatedAt = now,
         });
         await database.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
 
         return true;
     }
@@ -134,20 +127,6 @@ public sealed partial class ConversationStore(
             .OrderByDescending(conversation => conversation.UpdatedAt)
             .Skip(ConversationLimits.MaxConversationsPerSession - 1)
             .ExecuteDeleteAsync(cancellationToken);
-
-    private Task LockSessionAsync(Guid sessionId, CancellationToken cancellationToken)
-    {
-        var resource = $"{LockPrefix}{sessionId:N}";
-
-        return database.Database.ExecuteSqlAsync(
-            $"""
-            DECLARE @result int;
-            EXEC @result = sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive',
-                @LockTimeout = {LockTimeoutMilliseconds};
-            IF @result < 0 THROW 50000, 'Could not lock the session.', 1;
-            """,
-            cancellationToken);
-    }
 
     // The exchange is left out on purpose: what visitors ask does not belong in the logs.
     [LoggerMessage(LogLevel.Error, "Could not store an exchange.")]

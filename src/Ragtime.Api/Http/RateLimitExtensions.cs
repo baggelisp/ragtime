@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
@@ -43,9 +44,6 @@ public static class RateLimitExtensions
         {
             limiter.GlobalLimiter = RequestLimits.Create();
             limiter.OnRejected = WriteRejectionAsync;
-            limiter.AddPolicy(RateLimitPolicies.Questions, context => CreateBudgetPartition(
-                context,
-                budgets => budgets.Questions));
             limiter.AddPolicy(RateLimitPolicies.Uploads, context => CreateBudgetPartition(
                 context,
                 budgets => budgets.Uploads));
@@ -93,17 +91,30 @@ public static class RateLimitExtensions
             });
     }
 
-    private static async ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken cancellationToken)
+    /// <summary>A 429 that says when to try again.</summary>
+    internal static ProblemHttpResult CreateRejection(
+        HttpContext context,
+        TimeSpan retryAfter,
+        string code,
+        string message)
     {
-        // The sliding window limiter does not say when a permit returns, but it frees some with every segment.
-        var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var exactDelay)
-            ? exactDelay
-            : Window / SegmentsPerWindow;
-        context.HttpContext.Response.Headers.RetryAfter =
+        context.Response.Headers.RetryAfter =
             Math.Ceiling(retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
 
-        await ApiProblem
-            .Create(StatusCodes.Status429TooManyRequests, LimitedCode, "Too many requests. Try again later.")
-            .ExecuteAsync(context.HttpContext);
+        return ApiProblem.Create(StatusCodes.Status429TooManyRequests, code, message);
     }
+
+    /// <summary>The refusal of a request that an <see cref="AddressBudget"/> or a policy did not let through.</summary>
+    internal static ProblemHttpResult CreateRejection(HttpContext context, RateLimitLease lease)
+    {
+        // The sliding window limiter does not say when a permit returns, but it frees some with every segment.
+        var retryAfter = lease.TryGetMetadata(MetadataName.RetryAfter, out var exactDelay)
+            ? exactDelay
+            : Window / SegmentsPerWindow;
+
+        return CreateRejection(context, retryAfter, LimitedCode, "Too many requests. Try again later.");
+    }
+
+    private static async ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken cancellationToken) =>
+        await CreateRejection(context.HttpContext, context.Lease).ExecuteAsync(context.HttpContext);
 }

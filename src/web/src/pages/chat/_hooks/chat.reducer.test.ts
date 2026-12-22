@@ -35,6 +35,7 @@ describe('chatReducer', () => {
             citations: [],
             status: 'streaming',
             errorCode: null,
+            steps: [],
         })
     })
 
@@ -123,6 +124,7 @@ describe('chatReducer', () => {
             citations: [],
             status: 'streaming',
             errorCode: null,
+            steps: [],
         })
     })
 
@@ -135,5 +137,26 @@ describe('chatReducer', () => {
         ])
 
         expect(exchange).toMatchObject({ answer: '', status: 'stopped' })
+    })
+
+    it('keeps one line per tool call and updates it when it ends', () => {
+        const step = {
+            id: 't',
+            name: 'search_documents',
+            status: 'started',
+            detail: 'fines',
+        } as const
+
+        const [exchange] = reduce([
+            asked,
+            { type: 'toolReceived', id: '1', step },
+            {
+                type: 'toolReceived',
+                id: '1',
+                step: { ...step, status: 'finished', detail: null },
+            },
+        ])
+
+        expect(exchange?.steps).toEqual([{ ...step, status: 'finished' }])
     })
 })

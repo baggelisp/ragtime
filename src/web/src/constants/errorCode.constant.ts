@@ -10,6 +10,8 @@ export const ERROR_CODES = {
     fileTypeNotSupported: 'file_type_not_supported',
     fileTooLarge: 'file_too_large',
     tooManyFiles: 'too_many_files',
+    agentNotSupported: 'agent_not_supported',
+    agentRateLimited: 'agent_rate_limited',
 } as const
 
 const ERROR_KEYS_BY_CODE = {
@@ -37,6 +39,9 @@ const ERROR_KEYS_BY_CODE = {
     collection_name_taken: 'errors.collectionNameTaken',
     collection_name_invalid: 'errors.collectionNameInvalid',
     collection_not_found: 'errors.collectionNotFound',
+    agent_not_supported: 'errors.agentNotSupported',
+    agent_limit_reached: 'errors.agentLimitReached',
+    agent_rate_limited: 'errors.agentRateLimited',
 } as const
 
 const FAILURE_KEYS_BY_CODE = {

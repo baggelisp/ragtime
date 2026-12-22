@@ -6,6 +6,7 @@ import ChatSkipLink from './_components/ChatSkipLink'
 import ChatHeader from './_components/chat-header/ChatHeader'
 import ChatThread from './_components/chat-thread/ChatThread'
 import ChatSidebar from './_components/ChatSidebar'
+import { useChatMode } from './_hooks/useChatMode'
 import { useCollections } from './_hooks/useCollections'
 import { useCollectionSelection } from './_hooks/useCollectionSelection'
 
@@ -19,6 +20,7 @@ const ChatPage = () => {
     const isAsking = state.isAsking ?? false
     const collections = useCollections()
     const selection = useCollectionSelection()
+    const modeControl = useChatMode()
     const scope = {
         collectionIds: CollectionUtility.decideSearchedIds({
             collections: collections.data ?? null,
@@ -42,6 +44,7 @@ const ChatPage = () => {
                     viewKey={viewKey}
                     isAsking={isAsking}
                     scope={scope}
+                    modeControl={modeControl}
                 />
             </div>
         </div>

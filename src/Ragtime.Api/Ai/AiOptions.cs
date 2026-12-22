@@ -20,6 +20,11 @@ public sealed class AiOptions
     /// <summary>Embedding model, or the deployment name on Azure OpenAI.</summary>
     public string? EmbeddingModel { get; set; }
 
+    /// <summary>
+    /// Whether the chat model can use tools, which agent mode needs. Ollama is asked; this is for the other providers.
+    /// </summary>
+    public bool SupportsTools { get; set; } = true;
+
     /// <summary>Hard cap on every completion.</summary>
     [Range(1, 4096)]
     public int MaxOutputTokens { get; set; } = 700;

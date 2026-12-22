@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Ragtime.Api.Agent;
 using Ragtime.Api.Ai;
 using Ragtime.Api.Chat;
 using Ragtime.Api.Collections;
@@ -23,6 +24,7 @@ builder.AddRagtimeRateLimits();
 builder.AddDocuments();
 builder.AddCollections();
 builder.AddChat();
+builder.AddAgent();
 builder.AddConversations();
 builder.AddRagtimeMcp();
 builder.Services.AddSingleton(TimeProvider.System);

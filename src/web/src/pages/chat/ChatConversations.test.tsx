@@ -87,7 +87,7 @@ describe('conversations', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument()
         expect(window.location.pathname).toBe('/')
         expect(api.requests.at(-1)?.body).toBe(
-            '{"question":"And then?","conversationId":null,"collectionIds":null}',
+            '{"question":"And then?","conversationId":null,"collectionIds":null,"mode":"answer"}',
         )
     })
 
@@ -121,7 +121,7 @@ describe('conversations', () => {
         await user.type(getField(), 'And then?{Enter}')
         await latestStream(2)
         expect(api.requests.at(-1)?.body).toBe(
-            '{"question":"And then?","conversationId":"c1","collectionIds":null}',
+            '{"question":"And then?","conversationId":"c1","collectionIds":null,"mode":"answer"}',
         )
     })
 
