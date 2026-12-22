@@ -70,6 +70,27 @@ describe('conversations', () => {
         expect(screen.queryByRole('navigation', { name: 'History' })).toBeNull()
     })
 
+    it('completes an answer that could not be saved and stays where it is', async () => {
+        const user = open('/')
+        await user.type(getField(), 'Why?{Enter}')
+        const first = await latestStream(1)
+        act(() => {
+            first.send('token', { text: 'Because.' })
+            first.send('done', { ...done('c1'), conversationId: null })
+            first.close()
+        })
+
+        await screen.findByText('Because.')
+        await user.type(getField(), 'And then?{Enter}')
+        await latestStream(2)
+
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+        expect(window.location.pathname).toBe('/')
+        expect(api.requests.at(-1)?.body).toBe(
+            '{"question":"And then?","conversationId":null}',
+        )
+    })
+
     it('takes the address of the first answer without reloading it', async () => {
         const user = open('/')
         await user.type(getField(), 'Why?{Enter}')

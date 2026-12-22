@@ -24,7 +24,7 @@ export type ChatAction =
     | { type: 'asked'; id: string; question: string }
     | { type: 'tokenReceived'; id: string; text: string }
     | { type: 'citationReceived'; id: string; citation: Citation }
-    | { type: 'completed'; id: string; conversationId: string }
+    | { type: 'completed'; id: string; conversationId: string | null }
     | { type: 'failed'; id: string; code: string }
     | { type: 'stopped'; id: string }
     | { type: 'retried'; id: string }
@@ -101,6 +101,7 @@ export const chatReducer = (
     // A stopped or failed exchange is not stored, so its late `done` names nothing.
     const isStored =
         action.type === 'completed'
+        && action.conversationId !== null
         && state.exchanges.some(
             (exchange) =>
                 exchange.id === action.id && exchange.status === 'streaming',
