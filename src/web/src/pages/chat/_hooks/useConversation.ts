@@ -5,11 +5,12 @@ import { HttpUtility } from '@/utils/HttpUtility'
 
 const MAX_RETRIES = 2
 
-export const useConversation = (id: string | null) =>
+export const useConversation = (id: string | null, viewKey: string) =>
     useQuery({
-        queryKey: ['conversation', id],
+        // Each view reads its own copy: an earlier one misses what was asked since.
+        queryKey: ['conversation', id, viewKey],
         queryFn: id ? () => ConversationsApi.get(id) : skipToken,
-        // It only seeds the screen: never refetched while shown, never reused later.
+        // It only seeds the screen: never refetched while shown, never used by another view.
         staleTime: Infinity,
         gcTime: 0,
         retry: (failureCount, error) =>

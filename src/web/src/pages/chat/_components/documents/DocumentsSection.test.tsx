@@ -14,6 +14,11 @@ const DOCUMENT = {
     isSample: false,
 }
 
+const COLLECTIONS = [
+    { id: 's', name: 'EU AI Act', isSample: true, documentCount: 0 },
+    { id: 'c', name: 'Contracts', isSample: false, documentCount: 1 },
+]
+
 const fetchMock =
     vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
 
@@ -105,4 +110,48 @@ describe('DocumentsSection', () => {
         expect(countCalls('DELETE')).toBe(1)
         expect(screen.getByRole('heading', { name: 'Documents' })).toHaveFocus()
     })
+
+    it.each([
+        ['Delete notes.md', 'Delete collection Contracts'],
+        ['Delete collection Contracts', 'Delete notes.md'],
+    ])(
+        'drops the error of "%s" once "%s" goes through',
+        async (failing, passing) => {
+            fetchMock.mockImplementation(async (url, init) => {
+                if (init?.method === 'DELETE') {
+                    const isFailing =
+                        url.includes('/api/collections/')
+                        === failing.includes('collection')
+
+                    return isFailing
+                        ? Response.json(
+                              { code: 'document_not_found' },
+                              { status: 404 },
+                          )
+                        : new Response(null, { status: 204 })
+                }
+                if (url === '/api/collections') {
+                    return Response.json(COLLECTIONS)
+                }
+
+                return Response.json(documents)
+            })
+            const user = userEvent.setup()
+            renderSection()
+            const confirm = async (name: string) => {
+                await user.click(await screen.findByRole('button', { name }))
+                await user.click(screen.getByRole('button', { name: 'Delete' }))
+            }
+
+            await confirm(failing)
+            expect(await screen.findByRole('alert')).toHaveTextContent(
+                'This document no longer exists.',
+            )
+            await confirm(passing)
+
+            await waitFor(() =>
+                expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
+            )
+        },
+    )
 })
