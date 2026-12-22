@@ -28,6 +28,20 @@ documents don't contain the answer, it says so. It runs just as well on a
 - **MCP server:** use the same documents from other MCP clients: see
   [docs/mcp.md](docs/mcp.md).
 
+## Screenshots
+
+Taken from the app running on the local default models.
+
+| Start with the EU AI Act | An answer with its sources |
+| --- | --- |
+| ![Start page with example questions](docs/screenshots/home.png) | ![Answer with numbered citations and the source beside it](docs/screenshots/answer.png) |
+| **Search only the collections you tick** | **Agent mode shows each step** |
+| ![Question answered from the Recipes collection only](docs/screenshots/collections.png) | ![Agent mode listing the search it ran above its answer](docs/screenshots/agent.png) |
+
+| Dark mode, in Greek | On a phone |
+| --- | --- |
+| ![Start page in Greek with dark colours](docs/screenshots/dark-greek.png) | <img src="docs/screenshots/phone.png" alt="Answer on a phone with dark colours" width="260"> |
+
 ## Run locally in 2 commands
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download),
