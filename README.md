@@ -33,7 +33,7 @@ dotnet run --project src/Ragtime.AppHost
 
 .NET Aspire starts SQL Server, the API and the front end. Open
 **http://localhost:5173**. The first run downloads SQL Server and two local
-models (about 2.3 GB); the header shows when the model is ready.
+models (about 2.6 GB); the header shows when the model is ready.
 
 ## Choose a model
 
@@ -60,8 +60,9 @@ dotnet user-secrets set Ai:ApiKey <key>
 
 Each document remembers which model embedded it, so switching is safe: samples
 are embedded again, and vectors of different models are never compared. The
-default `llama3.2:3b` is small and good in English; pick a larger model for
-other languages.
+default `embeddinggemma` finds passages across languages, so a Greek question can
+match an English document. The default `llama3.2:3b` is small and answers best in
+English; pick a larger chat model for other languages, or for exact figures.
 
 ## Architecture
 
