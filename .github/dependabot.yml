@@ -5,11 +5,17 @@ updates:
     schedule: { interval: monthly }
     groups:
       dotnet: { patterns: ['*'] }
+    # Packages follow the .NET version of the app; moving to the next one is a change of its own.
+    ignore:
+      - { dependency-name: '*', update-types: ['version-update:semver-major'] }
   - package-ecosystem: npm
     directories: [/src/web, /e2e]
     schedule: { interval: monthly }
     groups:
       web: { patterns: ['*'] }
+    # The types follow the Node.js version the app is built with.
+    ignore:
+      - { dependency-name: '@types/node', update-types: ['version-update:semver-major'] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
