@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.Extensions.AI;
 using Ragtime.Api.Ai;
+using Ragtime.Api.Conversations;
 
 namespace Ragtime.Api.Chat;
 
@@ -10,7 +11,11 @@ namespace Ragtime.Api.Chat;
 /// The answer as server-sent events: <c>token</c>s, the <c>citation</c>s the answer used and <c>done</c>, or
 /// <c>error</c> as the last event when generation fails.
 /// </summary>
-public sealed partial class AnswerStream(IChatClient chatClient, AiSettings settings, ILogger<AnswerStream> logger)
+public sealed partial class AnswerStream(
+    IChatClient chatClient,
+    AiSettings settings,
+    ConversationStore conversations,
+    ILogger<AnswerStream> logger)
 {
     private const string TokenEventName = "token";
     private const string CitationEventName = "citation";
@@ -23,13 +28,13 @@ public sealed partial class AnswerStream(IChatClient chatClient, AiSettings sett
     /// Null when it failed.
     /// </summary>
     public async Task<IAsyncEnumerable<SseItem<object>>?> StartAsync(
-        string question,
-        IReadOnlyList<Passage> passages,
+        AnswerRequest request,
         CancellationToken cancellationToken)
     {
+        var prompt = PromptBuilder.Build(request.Question, request.Passages, request.History);
         var options = new ChatOptions { MaxOutputTokens = settings.MaxOutputTokens };
         var updates = chatClient
-            .GetStreamingResponseAsync(PromptBuilder.Build(question, passages), options, cancellationToken)
+            .GetStreamingResponseAsync(prompt, options, cancellationToken)
             .GetAsyncEnumerator(cancellationToken);
 
         var usage = new TokenUsage(null, null);
@@ -43,7 +48,7 @@ public sealed partial class AnswerStream(IChatClient chatClient, AiSettings sett
                 hasText = updates.Current.Text.Length > 0;
             }
 
-            return StreamAsync(new StartedAnswer(updates, hasText, usage), passages, cancellationToken);
+            return StreamAsync(new StartedAnswer(updates, hasText, usage), request, cancellationToken);
         }
         catch (Exception exception)
         {
@@ -58,7 +63,7 @@ public sealed partial class AnswerStream(IChatClient chatClient, AiSettings sett
 
     private async IAsyncEnumerable<SseItem<object>> StreamAsync(
         StartedAnswer started,
-        IReadOnlyList<Passage> passages,
+        AnswerRequest request,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var (updates, hasUpdate, usage) = started;
@@ -71,11 +76,11 @@ public sealed partial class AnswerStream(IChatClient chatClient, AiSettings sett
         {
             usage = DecideUsageOrNull(updates.Current) ?? usage;
 
-            var text = updates.Current.Text;
-            if (text.Length > 0)
+            var token = updates.Current.Text;
+            if (token.Length > 0)
             {
-                answer.Append(text);
-                yield return new SseItem<object>(new TokenEvent(text), TokenEventName);
+                answer.Append(token);
+                yield return new SseItem<object>(new TokenEvent(token), TokenEventName);
             }
 
             try
@@ -101,12 +106,29 @@ public sealed partial class AnswerStream(IChatClient chatClient, AiSettings sett
             yield break;
         }
 
-        foreach (var index in CitationParser.Parse(answer.ToString(), passages.Count))
+        var text = answer.ToString();
+        CitationEvent[] citations =
+        [
+            .. CitationParser.Parse(text, request.Passages.Count)
+                .Select(index => CreateCitation(index, request.Passages[index - 1])),
+        ];
+
+        // Stored before anything says the answer is complete, so that it can be read back right away.
+        Guid? conversationId;
+        try
         {
-            yield return new SseItem<object>(CreateCitation(index, passages[index - 1]), CitationEventName);
+            conversationId = await conversations.SaveOrNullAsync(
+                new FinishedExchange(request.SessionId, request.ConversationId, request.Question, text, citations),
+                cancellationToken);
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+            yield break;
         }
 
-        yield return new SseItem<object>(new DoneEvent(usage), DoneEventName);
+        foreach (var citation in citations) yield return new SseItem<object>(citation, CitationEventName);
+
+        yield return new SseItem<object>(new DoneEvent(usage, conversationId), DoneEventName);
     }
 
     private static TokenUsage? DecideUsageOrNull(ChatResponseUpdate update)

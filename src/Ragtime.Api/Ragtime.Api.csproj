@@ -11,6 +11,7 @@
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
     <PackageReference Include="Microsoft.ML.Tokenizers" />
     <PackageReference Include="Microsoft.ML.Tokenizers.Data.O200kBase" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
     <PackageReference Include="OllamaSharp" />
     <PackageReference Include="PdfPig" />
   </ItemGroup>

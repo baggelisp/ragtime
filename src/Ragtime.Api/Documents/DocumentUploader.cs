@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Ragtime.Api.Collections;
 using Ragtime.Api.Data;
 using Ragtime.Api.Data.Entities;
 
@@ -9,17 +10,17 @@ namespace Ragtime.Api.Documents;
 /// <summary>Checks an uploaded file, stores it and queues it for ingestion.</summary>
 internal sealed class DocumentUploader(
     RagtimeDbContext database,
+    CollectionStore collections,
     IngestionQueue queue,
     IOptions<DocumentsOptions> options,
     TimeProvider timeProvider)
 {
-    private const string LockPrefix = "documents:";
-    private const int LockTimeoutMilliseconds = 10_000;
     private static readonly Func<Document, DocumentResponse> ToResponse = DocumentResponse.Projection.Compile();
 
     public async Task<(DocumentResponse? Document, ProblemHttpResult? Problem)> UploadAsync(
         IFormFile file,
         Guid sessionId,
+        Guid? collectionId,
         CancellationToken cancellationToken)
     {
         if (file.Length == 0) return (null, DocumentProblems.FileEmpty());
@@ -43,7 +44,11 @@ internal sealed class DocumentUploader(
             CreatedAt = timeProvider.GetUtcNow(),
         };
         document.Content = new DocumentContent { DocumentId = document.Id, Bytes = bytes };
-        if (!await TryAddAsync(document, cancellationToken)) return (null, DocumentProblems.TooManyFiles());
+        var problem = await database.WithDocumentLockAsync(
+            sessionId,
+            token => TryAddAsync(document, collectionId, token),
+            cancellationToken);
+        if (problem is not null) return (null, problem);
 
         queue.Enqueue(document.Id);
 
@@ -60,43 +65,32 @@ internal sealed class DocumentUploader(
     }
 
     /// <summary>
-    /// Counts and inserts under a database lock per session, so that parallel uploads cannot pass the file limit.
+    /// Counts and inserts. It runs under the session's lock, so parallel uploads cannot pass the file limit, and the
+    /// default collection is created once.
     /// </summary>
-    private Task<bool> TryAddAsync(Document document, CancellationToken cancellationToken) =>
-        database.Database.CreateExecutionStrategy().ExecuteAsync(
-            async token =>
-            {
-                database.ChangeTracker.Clear();
-                await using var transaction = await database.Database.BeginTransactionAsync(token);
-                await LockSessionAsync(document.SessionId!.Value, token);
-
-                // A retry after a lost commit acknowledgement finds the document already there.
-                if (await database.Documents.AnyAsync(existing => existing.Id == document.Id, token)) return true;
-
-                var count = await database.Documents.CountAsync(
-                    existing => existing.SessionId == document.SessionId,
-                    token);
-                if (count >= options.Value.MaxFilesPerSession) return false;
-
-                database.Documents.Add(document);
-                await database.SaveChangesAsync(token);
-                await transaction.CommitAsync(token);
-
-                return true;
-            },
-            cancellationToken);
-
-    private Task LockSessionAsync(Guid sessionId, CancellationToken cancellationToken)
+    private async Task<ProblemHttpResult?> TryAddAsync(
+        Document document,
+        Guid? requestedCollectionId,
+        CancellationToken cancellationToken)
     {
-        var resource = $"{LockPrefix}{sessionId:N}";
+        // A retry after a lost commit acknowledgement finds the document already there.
+        if (await database.Documents.AnyAsync(existing => existing.Id == document.Id, cancellationToken)) return null;
 
-        return database.Database.ExecuteSqlAsync(
-            $"""
-            DECLARE @result int;
-            EXEC @result = sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive',
-                @LockTimeout = {LockTimeoutMilliseconds};
-            IF @result < 0 THROW 50000, 'Could not lock the session.', 1;
-            """,
+        var (collectionId, collectionProblem) = await collections.FindUploadTargetAsync(
+            requestedCollectionId,
+            document.SessionId!.Value,
             cancellationToken);
+        if (collectionProblem is not null) return collectionProblem;
+
+        var count = await database.Documents.CountAsync(
+            existing => existing.SessionId == document.SessionId,
+            cancellationToken);
+        if (count >= options.Value.MaxFilesPerSession) return DocumentProblems.TooManyFiles();
+
+        document.CollectionId = collectionId;
+        database.Documents.Add(document);
+        await database.SaveChangesAsync(cancellationToken);
+
+        return null;
     }
 }

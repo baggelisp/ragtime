@@ -1,10 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Ragtime.Api.Collections;
 using Ragtime.Api.Data;
 
 namespace Ragtime.Api.Documents;
 
-/// <summary>Deletes uploads past their retention. The database removes their content and chunks with them.</summary>
+/// <summary>
+/// Deletes uploads and conversations past their retention, and the collections that leaves empty. The database
+/// removes content, chunks and messages along with them.
+/// </summary>
 internal sealed partial class ExpiredDocumentCleanup(
     IServiceScopeFactory scopeFactory,
     IOptions<DocumentsOptions> options,
@@ -30,8 +34,15 @@ internal sealed partial class ExpiredDocumentCleanup(
             await using var scope = scopeFactory.CreateAsyncScope();
             var oldestKept = timeProvider.GetUtcNow() - options.Value.Retention;
 
-            await scope.ServiceProvider.GetRequiredService<RagtimeDbContext>().Documents
+            var database = scope.ServiceProvider.GetRequiredService<RagtimeDbContext>();
+
+            await database.Documents
                 .Where(document => document.SessionId != null && document.CreatedAt < oldestKept)
+                .ExecuteDeleteAsync(cancellationToken);
+            await scope.ServiceProvider.GetRequiredService<CollectionStore>()
+                .DeleteEmptyAsync(oldestKept, cancellationToken);
+            await database.Conversations
+                .Where(conversation => conversation.UpdatedAt < oldestKept)
                 .ExecuteDeleteAsync(cancellationToken);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
@@ -40,6 +51,6 @@ internal sealed partial class ExpiredDocumentCleanup(
         }
     }
 
-    [LoggerMessage(LogLevel.Error, "Could not delete the expired documents.")]
+    [LoggerMessage(LogLevel.Error, "Could not delete what is past its retention.")]
     private partial void LogCleanupFailed(Exception exception);
 }

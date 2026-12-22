@@ -14,20 +14,34 @@ internal static class DocumentApi
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    public static Task<HttpResponseMessage> UploadAsync(this HttpClient visitor, string name, byte[] bytes)
+    public static Task<HttpResponseMessage> UploadAsync(
+        this HttpClient visitor,
+        string name,
+        byte[] bytes,
+        string? collectionId = null)
     {
         var file = new ByteArrayContent(bytes);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        var form = new MultipartFormDataContent { { file, "file", name } };
+        if (collectionId is not null) form.Add(new StringContent(collectionId), "collectionId");
 
-        return visitor.PostAsync(Path, new MultipartFormDataContent { { file, "file", name } }, Cancellation);
+        return visitor.PostAsync(Path, form, Cancellation);
     }
 
-    public static Task<HttpResponseMessage> UploadAsync(this HttpClient visitor, string name, string text) =>
-        visitor.UploadAsync(name, Encoding.UTF8.GetBytes(text));
+    public static Task<HttpResponseMessage> UploadAsync(
+        this HttpClient visitor,
+        string name,
+        string text,
+        string? collectionId = null) =>
+        visitor.UploadAsync(name, Encoding.UTF8.GetBytes(text), collectionId);
 
-    public static async Task<DocumentJson> UploadDocumentAsync(this HttpClient visitor, string name, string text)
+    public static async Task<DocumentJson> UploadDocumentAsync(
+        this HttpClient visitor,
+        string name,
+        string text,
+        Guid? collectionId = null)
     {
-        using var response = await visitor.UploadAsync(name, text);
+        using var response = await visitor.UploadAsync(name, text, collectionId?.ToString());
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
 
         return (await response.Content.ReadFromJsonAsync<DocumentJson>(Cancellation))!;

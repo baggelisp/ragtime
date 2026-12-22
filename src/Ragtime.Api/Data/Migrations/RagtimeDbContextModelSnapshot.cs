@@ -49,9 +49,70 @@ namespace Ragtime.Api.Data.Migrations
                     b.ToTable("Chunks");
                 });
 
+            modelBuilder.Entity("Ragtime.Api.Data.Entities.Collection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("[SessionId] IS NULL");
+
+                    b.HasIndex("SessionId", "Name")
+                        .IsUnique()
+                        .HasFilter("[SessionId] IS NOT NULL");
+
+                    b.ToTable("Collections");
+                });
+
+            modelBuilder.Entity("Ragtime.Api.Data.Entities.Conversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UpdatedAt");
+
+                    b.HasIndex("SessionId", "UpdatedAt");
+
+                    b.ToTable("Conversations");
+                });
+
             modelBuilder.Entity("Ragtime.Api.Data.Entities.Document", b =>
                 {
                     b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CollectionId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset>("CreatedAt")
@@ -83,6 +144,8 @@ namespace Ragtime.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CollectionId");
+
                     b.HasIndex("Status");
 
                     b.HasIndex("SessionId", "CreatedAt");
@@ -104,6 +167,41 @@ namespace Ragtime.Api.Data.Migrations
                     b.ToTable("DocumentContents", (string)null);
                 });
 
+            modelBuilder.Entity("Ragtime.Api.Data.Entities.Message", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Citations")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Index")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId", "Index")
+                        .IsUnique();
+
+                    b.ToTable("Messages");
+                });
+
             modelBuilder.Entity("Ragtime.Api.Data.Entities.Chunk", b =>
                 {
                     b.HasOne("Ragtime.Api.Data.Entities.Document", "Document")
@@ -115,6 +213,15 @@ namespace Ragtime.Api.Data.Migrations
                     b.Navigation("Document");
                 });
 
+            modelBuilder.Entity("Ragtime.Api.Data.Entities.Document", b =>
+                {
+                    b.HasOne("Ragtime.Api.Data.Entities.Collection", null)
+                        .WithMany("Documents")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ragtime.Api.Data.Entities.DocumentContent", b =>
                 {
                     b.HasOne("Ragtime.Api.Data.Entities.Document", null)
@@ -122,6 +229,25 @@ namespace Ragtime.Api.Data.Migrations
                         .HasForeignKey("Ragtime.Api.Data.Entities.DocumentContent", "DocumentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Ragtime.Api.Data.Entities.Message", b =>
+                {
+                    b.HasOne("Ragtime.Api.Data.Entities.Conversation", null)
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ragtime.Api.Data.Entities.Collection", b =>
+                {
+                    b.Navigation("Documents");
+                });
+
+            modelBuilder.Entity("Ragtime.Api.Data.Entities.Conversation", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("Ragtime.Api.Data.Entities.Document", b =>

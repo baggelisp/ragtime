@@ -68,7 +68,13 @@ public sealed class RagtimeApplication(
 
     public override async ValueTask DisposeAsync()
     {
-        await QueryDatabaseAsync(database => database.Database.EnsureDeletedAsync());
+        // The background services must stop first: they would still be using the database that is dropped here.
         await base.DisposeAsync();
+
+        var options = new DbContextOptionsBuilder<RagtimeDbContext>()
+            .UseSqlServer(sqlServer.CreateConnectionString(_databaseName))
+            .Options;
+        await using var database = new RagtimeDbContext(options);
+        await database.Database.EnsureDeletedAsync();
     }
 }

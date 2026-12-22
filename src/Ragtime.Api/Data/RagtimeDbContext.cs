@@ -7,14 +7,43 @@ public sealed class RagtimeDbContext(DbContextOptions<RagtimeDbContext> options)
 {
     private const int StatusMaxLength = 16;
 
+    // Names differ only when more than their case does, whatever the collation of the database is.
+    private const string CaseInsensitiveCollation = "Latin1_General_100_CI_AS_SC";
+
+    public DbSet<Collection> Collections => Set<Collection>();
+
     public DbSet<Document> Documents => Set<Document>();
 
     public DbSet<DocumentContent> DocumentContents => Set<DocumentContent>();
 
     public DbSet<Chunk> Chunks => Set<Chunk>();
 
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+
+    public DbSet<Message> Messages => Set<Message>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Collection>(collection =>
+        {
+            collection.Property(entity => entity.Id).ValueGeneratedNever();
+            collection.Property(entity => entity.Name)
+                .HasMaxLength(Collection.NameMaxLength)
+                .UseCollation(CaseInsensitiveCollation);
+            collection.HasIndex(entity => new { entity.SessionId, entity.Name })
+                .IsUnique()
+                .HasFilter("[SessionId] IS NOT NULL");
+            collection.HasIndex(entity => entity.Name)
+                .IsUnique()
+                .HasFilter("[SessionId] IS NULL");
+
+            // Restricted, so that no cleanup can ever take documents along with a collection.
+            collection.HasMany(entity => entity.Documents)
+                .WithOne()
+                .HasForeignKey(document => document.CollectionId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<Document>(document =>
         {
             document.Property(entity => entity.Id).ValueGeneratedNever();
@@ -45,6 +74,25 @@ public sealed class RagtimeDbContext(DbContextOptions<RagtimeDbContext> options)
             chunk.HasOne(entity => entity.Document)
                 .WithMany(document => document.Chunks)
                 .HasForeignKey(entity => entity.DocumentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Conversation>(conversation =>
+        {
+            conversation.Property(entity => entity.Id).ValueGeneratedNever();
+            conversation.Property(entity => entity.Title).HasMaxLength(Conversation.TitleMaxLength);
+            conversation.HasIndex(entity => new { entity.SessionId, entity.UpdatedAt });
+            conversation.HasIndex(entity => entity.UpdatedAt);
+        });
+
+        modelBuilder.Entity<Message>(message =>
+        {
+            message.Property(entity => entity.Id).ValueGeneratedNever();
+            message.Property(entity => entity.Question).HasMaxLength(Message.QuestionMaxLength);
+            message.HasIndex(entity => new { entity.ConversationId, entity.Index }).IsUnique();
+            message.HasOne<Conversation>()
+                .WithMany(conversation => conversation.Messages)
+                .HasForeignKey(entity => entity.ConversationId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

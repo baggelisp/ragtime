@@ -31,4 +31,29 @@ public sealed class PromptBuilderTests
             + "Question: When does it apply?\n\nAnswer from the sources and cite them as [number] after each claim.",
             messages[1].Text);
     }
+
+    [Fact]
+    public void Puts_earlier_exchanges_before_the_question_without_their_markers()
+    {
+        var messages = PromptBuilder.Build(
+            "And for whom?",
+            [new Passage(Guid.NewGuid(), "act.pdf", Guid.NewGuid(), "For providers.")],
+            [new PastExchange("When?", "In 2026 [1]."), new PastExchange("Where?", "In the EU [2].")]);
+
+        Assert.Equal(
+            [ChatRole.System, ChatRole.User, ChatRole.Assistant, ChatRole.User, ChatRole.Assistant, ChatRole.User],
+            messages.Select(message => message.Role));
+        Assert.Equal(
+            ["When?", "In 2026.", "Where?", "In the EU."],
+            messages.Skip(1).Take(4).Select(message => message.Text));
+        Assert.StartsWith("Sources:\n\n[1] act.pdf\n", messages[^1].Text);
+    }
+
+    [Fact]
+    public void Cuts_long_earlier_answers()
+    {
+        var messages = PromptBuilder.Build("Again?", [], [new PastExchange("When?", new string('a', 5000))]);
+
+        Assert.Equal(new string('a', 999) + "…", messages[2].Text);
+    }
 }

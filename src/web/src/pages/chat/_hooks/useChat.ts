@@ -53,7 +53,10 @@ export const useChat = ({
                 const event = ChatEventUtility.decode(sseEvent)
                 const action = decideAction({ event, id })
                 if (action) dispatch(action)
-                if (action?.type === 'completed') {
+                if (
+                    action?.type === 'completed'
+                    && action.conversationId !== null
+                ) {
                     onAnswered(action.conversationId)
                 }
             }

@@ -12,7 +12,7 @@ public sealed record AiSettings(
 {
     private static readonly Dictionary<AiProvider, AiProviderDefaults> Defaults = new()
     {
-        [AiProvider.Ollama] = new(new Uri("http://localhost:11434"), "llama3.2:3b", "nomic-embed-text"),
+        [AiProvider.Ollama] = new(new Uri("http://localhost:11434"), "llama3.2:3b", "embeddinggemma"),
         [AiProvider.AzureOpenAI] = new(null, "gpt-4o-mini", "text-embedding-3-small"),
         [AiProvider.OpenAICompatible] = new(new Uri("http://localhost:1234/v1"), null, null),
     };

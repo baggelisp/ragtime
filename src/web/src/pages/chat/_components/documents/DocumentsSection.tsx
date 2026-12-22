@@ -64,14 +64,19 @@ const DocumentsSection = ({ selection }: DocumentsSectionProps) => {
     const deletionBody = decideDeletionBody({ target: deletion.selected, t })
 
     const handleConfirmDelete = () => {
-        if (deletion.selected) removal.mutate(deletion.selected.id)
+        if (!deletion.selected) return
+
+        // Only the latest action reports its error.
+        collectionRemoval.reset()
+        removal.mutate(deletion.selected.id)
     }
 
     const handleRetryCollections = () => void collections.refetch()
     const handleConfirmCollectionDelete = () => {
-        if (collectionDeletion.selected) {
-            collectionRemoval.mutate(collectionDeletion.selected.id)
-        }
+        if (!collectionDeletion.selected) return
+
+        removal.reset()
+        collectionRemoval.mutate(collectionDeletion.selected.id)
     }
 
     return (

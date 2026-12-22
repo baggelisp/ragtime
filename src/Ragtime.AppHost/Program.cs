@@ -14,6 +14,7 @@ var api = builder.AddDotnetProject("api", "../Ragtime.Api/Ragtime.Api.csproj")
     .WithReference(database)
     .WaitFor(database)
     .WithEnvironment("Documents__SamplesPath", Path.GetFullPath("../../samples", builder.AppHostDirectory))
+    .WithEnvironment("Mcp__Scope", "AllDocuments")
     .WithHttpHealthCheck("/alive");
 
 await api.WithModelServerAsync();

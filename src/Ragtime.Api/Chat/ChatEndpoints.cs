@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Ragtime.Api.Ai;
+using Ragtime.Api.Collections;
+using Ragtime.Api.Conversations;
 using Ragtime.Api.Http;
 using Ragtime.Api.Sessions;
 
@@ -10,6 +12,7 @@ public static class ChatEndpoints
 {
     private const int QuestionMaxLength = 1000;
     private const int PassageCount = 5;
+    private const int MaxCollectionIds = 20;
     private const string QuestionMissingCode = "question_missing";
     private const string QuestionTooLongCode = "question_too_long";
     private const string NoDocumentsCode = "no_documents";
@@ -31,6 +34,7 @@ public static class ChatEndpoints
         HttpRequest httpRequest,
         IVisitorSession session,
         AiReadiness readiness,
+        ConversationStore conversations,
         PassageSearch passageSearch,
         AnswerStream answerStream,
         CancellationToken cancellationToken)
@@ -53,6 +57,11 @@ public static class ChatEndpoints
                 $"A question can have at most {QuestionMaxLength} characters.");
         }
 
+        if (request!.CollectionIds?.Length > MaxCollectionIds)
+        {
+            return CollectionProblems.TooManyChosen(MaxCollectionIds);
+        }
+
         if (!readiness.IsReady)
         {
             return ApiProblem.Create(
@@ -61,11 +70,25 @@ public static class ChatEndpoints
                 "The model is still being prepared.");
         }
 
+        IReadOnlyList<PastExchange> history = [];
+        if (request.ConversationId is { } conversationId)
+        {
+            var found = await conversations.FindHistoryOrNullAsync(conversationId, session.Id, cancellationToken);
+            if (found is null) return ConversationProblems.NotFound();
+
+            if (found.ExchangeCount >= ConversationLimits.MaxExchanges) return ConversationProblems.Full();
+
+            history = found.Recent;
+        }
+
+        // A follow-up like "and for whom?" only finds its passages together with the question before it.
+        var searchText = history is [.., var previous] ? $"{previous.Question}\n{question}" : question;
+
         IReadOnlyList<Passage> passages;
         try
         {
             passages = await passageSearch.FindAsync(
-                new PassageQuery(question, session.Id, PassageCount),
+                new PassageQuery(searchText, session.Id, PassageCount) { CollectionIds = request.CollectionIds },
                 cancellationToken);
         }
         catch (ModelUnavailableException)
@@ -78,7 +101,9 @@ public static class ChatEndpoints
             return ApiProblem.Create(StatusCodes.Status409Conflict, NoDocumentsCode, "No document is ready yet.");
         }
 
-        var answer = await answerStream.StartAsync(question, passages, cancellationToken);
+        var answer = await answerStream.StartAsync(
+            new AnswerRequest(session.Id, request.ConversationId, question, history, passages),
+            cancellationToken);
 
         return answer is null ? ModelUnavailable() : TypedResults.ServerSentEvents(answer);
     }
