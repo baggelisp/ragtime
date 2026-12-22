@@ -1,0 +1,135 @@
+name: Deploy
+
+# Off until the repository variable AZURE_DEPLOY_ENABLED is "true". See docs/deploy.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build and push the image
+    # A pull request from a fork can also come from a branch called main, so only pushes to this repository count.
+    if: >-
+      vars.AZURE_DEPLOY_ENABLED == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    env:
+      COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.COMMIT_SHA }}
+          persist-credentials: false
+      # Image names must be lowercase.
+      - id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:${COMMIT_SHA}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.name.outputs.image }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.COMMIT_SHA }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to Azure
+    needs: image
+    if: vars.AZURE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The federated credential in Azure names this environment.
+    environment:
+      name: production
+      url: ${{ steps.deployment.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      SQL_ADMIN_LOGIN: ${{ secrets.SQL_ADMIN_LOGIN }}
+      SQL_ADMIN_OBJECT_ID: ${{ vars.SQL_ADMIN_OBJECT_ID }}
+      BUDGET_EMAIL: ${{ secrets.BUDGET_EMAIL }}
+      BUDGET_START_DATE: ${{ vars.BUDGET_START_DATE }}
+      BUDGET_AMOUNT: ${{ vars.BUDGET_AMOUNT }}
+      CHAT_MODEL_NAME: ${{ vars.CHAT_MODEL_NAME }}
+      CHAT_MODEL_VERSION: ${{ vars.CHAT_MODEL_VERSION }}
+      EMBEDDING_MODEL_NAME: ${{ vars.EMBEDDING_MODEL_NAME }}
+      EMBEDDING_MODEL_VERSION: ${{ vars.EMBEDDING_MODEL_VERSION }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy the infrastructure and the app
+        id: deployment
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+        run: |
+          outputs=$(az deployment group create \
+            --name "ragtime-${GITHUB_RUN_ID}" \
+            --resource-group "$RESOURCE_GROUP" \
+            --parameters infra/main.bicepparam \
+            --parameters containerImage="$IMAGE" \
+            --query properties.outputs \
+            --output json)
+          echo "url=$(jq -r .appUrl.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
+          echo "app=$(jq -r .containerAppName.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
+      # The previous revision keeps answering when the new one fails, so /health alone would not notice.
+      - name: Wait for the new revision
+        env:
+          APP: ${{ steps.deployment.outputs.app }}
+        run: |
+          for attempt in $(seq 1 40); do
+            read -r latest ready <<< "$(az resource show \
+              --resource-group "$RESOURCE_GROUP" \
+              --resource-type Microsoft.App/containerApps \
+              --name "$APP" \
+              --query "join(' ', [properties.latestRevisionName, properties.latestReadyRevisionName || '-'])" \
+              --output tsv)"
+            if [ "$latest" = "$ready" ]; then exit 0; fi
+            echo "Attempt $attempt: waiting for $latest, ready is $ready"
+            sleep 15
+          done
+          echo "::error::The new revision did not become ready."
+          exit 1
+      # The first request starts a replica and may have to resume the paused database.
+      - name: Smoke test
+        env:
+          URL: ${{ steps.deployment.outputs.url }}
+        run: >-
+          curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors
+          --max-time 90 "$URL/health"

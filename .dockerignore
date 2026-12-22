@@ -1,0 +1,19 @@
+# Allow only what the image is built from, so local secrets and build output never enter the context.
+*
+!global.json
+!Directory.Build.props
+!Directory.Packages.props
+!.editorconfig
+!src/Ragtime.Api
+!src/Ragtime.ServiceDefaults
+!src/web
+!samples
+
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/coverage
+**/.env*
+**/*.user
+**/appsettings.Development.json
