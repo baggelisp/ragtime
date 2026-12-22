@@ -12,35 +12,32 @@
 
 </div>
 
-## What it shows
+## What it is
 
 A complete retrieval-augmented generation (RAG) app on **React 19**, **.NET 10**
-and **Azure OpenAI**. Upload a PDF, DOCX, Markdown or text file, or use the
-preloaded EU AI Act. Ask a question: the answer streams in word by word, and
-each claim carries a number that opens the exact passage it came from. If the
-documents don't contain the answer, it says so. It runs just as well on a
-**local LLM**, with no key and nothing leaving your machine.
+and **Azure OpenAI**, or a **local LLM** with no key and nothing leaving your machine.
+
+Upload a PDF, DOCX, Markdown or text file, or use the preloaded EU AI Act. Ask a
+question: the answer streams in word by word, and each claim carries a number
+that opens the exact passage it came from. If the documents don't contain the
+answer, it says so.
 
 - **Follow-ups and history:** ask on, and return to earlier conversations.
 - **Collections:** group your documents and choose which ones a question searches.
 - **Agent mode:** the model searches several times and summarises whole documents,
   showing each step.
-- **MCP server:** use the same documents from other MCP clients: see
-  [docs/mcp.md](docs/mcp.md).
+- **MCP server:** use the same documents from Claude, VS Code or any other MCP
+  client: see [docs/mcp.md](docs/mcp.md).
+- **English and Greek, light and dark, phone and desktop.**
 
-## Screenshots
-
-Taken from the app running on the local default models.
-
-| Start with the EU AI Act | An answer with its sources |
-| --- | --- |
-| ![Start page with example questions](docs/screenshots/home.png) | ![Answer with numbered citations and the source below it](docs/screenshots/answer.png) |
-| **Search only the collections you tick** | **Agent mode shows each step** |
-| ![Question answered from the Recipes collection only](docs/screenshots/collections.png) | ![Agent mode listing the search it ran above its answer](docs/screenshots/agent.png) |
-
-| Dark mode, in Greek | On a phone |
-| --- | --- |
-| ![Start page in Greek with dark colours](docs/screenshots/dark-greek.png) | <img src="docs/screenshots/phone.png" alt="Answer on a phone with dark colours" width="260"> |
+| Layer | Built with |
+|---|---|
+| Front end | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, i18next |
+| API | ASP.NET Core 10 minimal API, EF Core, Microsoft.Extensions.AI |
+| Search | SQL Server 2025 / Azure SQL `VECTOR` column |
+| Models | Azure OpenAI, Ollama, or any OpenAI-compatible server |
+| Local run | .NET Aspire |
+| Cloud | Azure Container Apps, Bicep, managed identity, GitHub Actions |
 
 ## Run locally in 2 commands
 
@@ -55,6 +52,20 @@ dotnet run --project src/Ragtime.AppHost
 .NET Aspire starts SQL Server, the API and the front end. Open
 **http://localhost:5173**. The first run downloads SQL Server and two local
 models (about 2.6 GB); the header shows when the model is ready.
+
+## Screenshots
+
+Taken from the app running on the local default models.
+
+| Start with the EU AI Act | An answer with its sources |
+| --- | --- |
+| ![Start page with example questions](docs/screenshots/home.png) | ![Answer with numbered citations and the source below it](docs/screenshots/answer.png) |
+| **Search only the collections you tick** | **Agent mode shows each step** |
+| ![Question answered from the Recipes collection only](docs/screenshots/collections.png) | ![Agent mode listing the search it ran above its answer](docs/screenshots/agent.png) |
+
+| Dark mode, in Greek | On a phone |
+| --- | --- |
+| ![Start page in Greek with dark colours](docs/screenshots/dark-greek.png) | <img src="docs/screenshots/phone.png" alt="Answer on a phone with dark colours" width="260"> |
 
 ## Choose a model
 
@@ -79,13 +90,16 @@ dotnet user-secrets set Ai:ChatModel <deployment>
 dotnet user-secrets set Ai:ApiKey <key>
 ```
 
-Each document remembers which model embedded it, so switching is safe: samples
-are embedded again, and vectors of different models are never compared. The
-default `embeddinggemma` finds passages across languages, so a Greek question can
-match an English document. The default `llama3.2:3b` is small and answers best in
-English; pick a larger chat model for other languages, for exact figures and for
-agent mode, which needs a model that can use tools. Ollama says whether its model
-can. The other providers are assumed to, unless `Ai:SupportsTools` is `false`.
+Things to know when you switch:
+
+- **Switching is safe.** Each document remembers which model embedded it:
+  samples are embedded again, and vectors of different models are never compared.
+- **Questions can cross languages.** The default `embeddinggemma` lets a Greek
+  question find an English passage.
+- **Bigger chat models answer better.** The default `llama3.2:3b` is small and
+  best in English. Pick a larger one for other languages, exact figures and agent mode.
+- **Agent mode needs tool use.** Ollama reports whether its model supports it. The
+  other providers are assumed to, unless `Ai:SupportsTools` is `false`.
 
 ## Architecture
 
@@ -120,6 +134,7 @@ send the citations the answer really used.
 | `GET`, `POST` | `/api/collections` | The collections you can search; create one |
 | `DELETE` | `/api/collections/{id}` | Delete one of yours with its documents |
 | `GET` | `/api/model` | Which model answers, and whether it is ready |
+| `POST` | `/mcp` | MCP server (Streamable HTTP) with read-only tools: see [docs/mcp.md](docs/mcp.md) |
 
 ```
 event: token
@@ -168,7 +183,8 @@ fails alone.
 
 ## Built for a public demo
 
-- Limits per address (20 questions an hour and 50 a day, 5 agent turns an hour and 10 a day, 20 uploads a day) and daily totals for everyone. Agent mode has its own total of 400 model calls a day, so running out of it leaves answer mode working
+- Limits per address: 20 questions an hour and 50 a day, 5 agent turns an hour and 10 a day, 20 uploads a day
+- Daily totals for everyone. Agent mode has its own total of 400 model calls a day, so running out of it leaves answer mode working
 - An output token cap on every completion, and a monthly budget alert in Azure
 - Uploads and conversations are visible only to their visitor and deleted 24 hours after they were created
 - Model output is rendered as text: no HTML, links or images
