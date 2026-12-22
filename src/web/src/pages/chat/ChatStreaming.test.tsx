@@ -113,7 +113,7 @@ describe('streaming an answer', () => {
 
         expect(fetchMock.mock.calls.at(-1)?.[1]?.body).toBe(
             // The second answer started a conversation, so the retry joins it.
-            '{"question":"First?","conversationId":"c1"}',
+            '{"question":"First?","conversationId":"c1","collectionIds":null}',
         )
         expect(screen.getByText('Writing the answer')).toBeInTheDocument()
         expect(getField()).toHaveFocus()

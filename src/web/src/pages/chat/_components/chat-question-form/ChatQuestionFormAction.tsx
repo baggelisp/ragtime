@@ -4,11 +4,13 @@ import { QUESTION_FIELD_ID } from '@/constants/element.constant'
 import { useFocusRescue } from '../../_hooks/useFocusRescue'
 
 type ChatQuestionFormActionProps = {
+    isDisabled: boolean
     isStreaming: boolean
     onStop: () => void
 }
 
 const ChatQuestionFormAction = ({
+    isDisabled,
     isStreaming,
     onStop,
 }: ChatQuestionFormActionProps) => {
@@ -35,8 +37,9 @@ const ChatQuestionFormAction = ({
         <button
             key="send"
             type="submit"
+            disabled={isDisabled}
             aria-label={t('chat.send')}
-            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent disabled:opacity-50"
         >
             <ArrowUp aria-hidden="true" className="size-5" />
         </button>

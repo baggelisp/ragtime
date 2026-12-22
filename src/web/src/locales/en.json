@@ -108,7 +108,12 @@
         "modelUnavailable": "The model cannot be reached right now. Try again in a moment.",
         "crossSiteRequest": "The request was refused because it did not come from this site. Reload the page and try again.",
         "conversationNotFound": "This conversation no longer exists. It may have been deleted.",
-        "conversationFull": "This conversation is full. Start a new question to go on."
+        "conversationFull": "This conversation is full. Start a new question to go on.",
+        "collectionNameMissing": "Give it a name.",
+        "collectionNameInvalid": "Use 1 to 60 characters.",
+        "collectionNameTaken": "You already have a collection with this name.",
+        "tooManyCollections": "You can have up to 5 collections. Delete one first.",
+        "collectionNotFound": "This collection no longer exists."
     },
     "failures": {
         "noTextFound": "No text found. A scanned PDF has only images.",
@@ -131,5 +136,22 @@
         "delete": "Delete {{title}}",
         "deleteTitle": "Delete this conversation?",
         "deleteBody": "“{{title}}” and its answers will be removed."
+    },
+    "collections": {
+        "new": "New collection",
+        "name": "Collection name",
+        "create": "Create",
+        "myDocuments": "My documents",
+        "uploadTo": "Upload to",
+        "empty": "No documents yet",
+        "search": "Search {{name}}",
+        "searching_one": "Searching {{selected}} of {{count}} collection",
+        "searching_other": "Searching {{selected}} of {{count}} collections",
+        "noneSearched": "Tick a collection to ask: nothing is selected to search.",
+        "delete": "Delete collection {{name}}",
+        "deleteTitle": "Delete this collection?",
+        "deleteBody_zero": "“{{name}}” is empty and will be removed.",
+        "deleteBody_one": "“{{name}}” and its {{count}} document will be removed.",
+        "deleteBody_other": "“{{name}}” and its {{count}} documents will be removed."
     }
 }

@@ -2,13 +2,16 @@ import type { KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QUESTION_FIELD_ID } from '@/constants/element.constant'
 import type { QuestionValues } from '@/schemas/question.schema'
+import type { SearchScope } from '../../_hooks/search-scope'
 import { useQuestionForm } from '../../_hooks/useQuestionForm'
 import ChatQuestionFormAction from './ChatQuestionFormAction'
 import ChatQuestionFormError from './ChatQuestionFormError'
+import ChatQuestionFormScope from './ChatQuestionFormScope'
 
 type ChatQuestionFormProps = {
     isAutoFocused: boolean
     isStreaming: boolean
+    scope: SearchScope
     onAsk: (question: string) => void
     onStop: () => void
 }
@@ -16,6 +19,7 @@ type ChatQuestionFormProps = {
 const ChatQuestionForm = ({
     isAutoFocused,
     isStreaming,
+    scope,
     onAsk,
     onStop,
 }: ChatQuestionFormProps) => {
@@ -24,6 +28,9 @@ const ChatQuestionForm = ({
     const errorId = `${QUESTION_FIELD_ID}-error`
     const errorMessage = form.formState.errors.question?.message ?? null
     const isInvalid = errorMessage !== null
+    const scopeId = `${QUESTION_FIELD_ID}-scope`
+    const describedBy = `${errorId} ${scopeId}`
+    const isBlocked = scope.collectionIds?.length === 0
 
     const submitQuestion = ({ question }: QuestionValues) => {
         onAsk(question)
@@ -32,8 +39,8 @@ const ChatQuestionForm = ({
     const handleFormSubmit = form.handleSubmit(submitQuestion)
     const handleSubmit = (event: { preventDefault: () => void }) => {
         event.preventDefault()
-        // The text stays in the field until the running answer is over.
-        if (!isStreaming) void handleFormSubmit()
+        // The text stays in the field until it can be sent.
+        if (!isStreaming && !isBlocked) void handleFormSubmit()
     }
     const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
         const isSend =
@@ -52,6 +59,7 @@ const ChatQuestionForm = ({
             onSubmit={handleSubmit}
             className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-line bg-paper px-4 py-3 md:px-8"
         >
+            <ChatQuestionFormScope id={scopeId} scope={scope} />
             <div className="flex max-w-3xl items-end gap-2 rounded-2xl border border-field bg-surface p-2 shadow-sm focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40">
                 <label htmlFor={QUESTION_FIELD_ID} className="sr-only">
                     {t('chat.questionLabel')}
@@ -62,7 +70,7 @@ const ChatQuestionForm = ({
                     autoFocus={isAutoFocused}
                     placeholder={t('chat.questionPlaceholder')}
                     aria-invalid={isInvalid}
-                    aria-describedby={errorId}
+                    aria-describedby={describedBy}
                     onKeyDown={handleKeyDown}
                     className="field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base outline-none placeholder:text-muted"
                     name={field.name}
@@ -71,6 +79,7 @@ const ChatQuestionForm = ({
                     onBlur={field.onBlur}
                 />
                 <ChatQuestionFormAction
+                    isDisabled={isBlocked}
                     isStreaming={isStreaming}
                     onStop={onStop}
                 />

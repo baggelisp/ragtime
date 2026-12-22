@@ -4,12 +4,14 @@ import type { Exchange } from '../../_hooks/chat.reducer'
 import ChatExchange from './ChatExchange'
 
 type ChatExchangeListProps = {
+    isBlocked: boolean
     exchanges: Exchange[]
     onRetry: (exchange: Exchange) => void
     onOpenSource: (citation: Citation) => void
 }
 
 const ChatExchangeList = ({
+    isBlocked,
     exchanges,
     onRetry,
     onOpenSource,
@@ -25,6 +27,7 @@ const ChatExchangeList = ({
                 <ChatExchange
                     key={exchange.id}
                     exchange={exchange}
+                    isBlocked={isBlocked}
                     onRetry={onRetry}
                     onOpenSource={onOpenSource}
                 />

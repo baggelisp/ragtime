@@ -8,11 +8,16 @@ import type { Exchange } from '../../_hooks/chat.reducer'
 import { useFocusRescue } from '../../_hooks/useFocusRescue'
 
 type ChatExchangeActionProps = {
+    isBlocked: boolean
     exchange: Exchange
     onRetry: (exchange: Exchange) => void
 }
 
-const ChatExchangeAction = ({ exchange, onRetry }: ChatExchangeActionProps) => {
+const ChatExchangeAction = ({
+    isBlocked,
+    exchange,
+    onRetry,
+}: ChatExchangeActionProps) => {
     const { t } = useTranslation()
     const rescueRef = useFocusRescue(QUESTION_FIELD_ID)
     // Asking again cannot help when the conversation is full or gone.
@@ -39,8 +44,9 @@ const ChatExchangeAction = ({ exchange, onRetry }: ChatExchangeActionProps) => {
         <button
             ref={rescueRef}
             type="button"
+            disabled={isBlocked}
             onClick={handleRetry}
-            className="flex min-h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent"
+            className="flex min-h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-60"
         >
             <RotateCcw aria-hidden="true" className="size-4" />
             {t('chat.retry')}

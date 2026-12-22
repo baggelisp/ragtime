@@ -1,5 +1,6 @@
 import type { Citation } from '@/schemas/chat.schema'
 import type { Conversation } from '@/schemas/conversation.schema'
+import type { SearchScope } from '../../_hooks/search-scope'
 import { useChat } from '../../_hooks/useChat'
 import { useConversationAddress } from '../../_hooks/useConversationAddress'
 import { useSelection } from '../../_hooks/useSelection'
@@ -13,6 +14,7 @@ type ChatThreadContentProps = {
     conversationId: string | null
     viewKey: string
     isAsking: boolean
+    scope: SearchScope
 }
 
 const ChatThreadContent = ({
@@ -20,18 +22,25 @@ const ChatThreadContent = ({
     conversationId,
     viewKey,
     isAsking,
+    scope,
 }: ChatThreadContentProps) => {
     const handleAnswered = useConversationAddress({
         routeId: conversationId,
         viewKey,
     })
-    const chat = useChat({ stored, onAnswered: handleAnswered })
+    const chat = useChat({
+        stored,
+        collectionIds: scope.collectionIds,
+        onAnswered: handleAnswered,
+    })
+    const isBlocked = scope.collectionIds?.length === 0
     const source = useSelection<Citation>()
 
     return (
         <main className="flex min-w-0 flex-1 flex-col">
             <ChatConversation
                 exchanges={chat.exchanges}
+                isBlocked={isBlocked}
                 onAsk={chat.ask}
                 onRetry={chat.retry}
                 onOpenSource={source.select}
@@ -39,6 +48,7 @@ const ChatThreadContent = ({
             <ChatQuestionForm
                 isAutoFocused={isAsking}
                 isStreaming={chat.isStreaming}
+                scope={scope}
                 onAsk={chat.ask}
                 onStop={chat.stop}
             />
