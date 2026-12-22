@@ -2,7 +2,11 @@ namespace Ragtime.Api.Chat;
 
 public static class ChatExtensions
 {
-    public static IHostApplicationBuilder AddChat(this IHostApplicationBuilder builder) => builder;
+    public static IHostApplicationBuilder AddChat(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddScoped<PassageSearch>();
+        builder.Services.AddScoped<AnswerStream>();
 
-    public static IEndpointRouteBuilder MapChatEndpoints(this IEndpointRouteBuilder routes) => routes;
+        return builder;
+    }
 }
