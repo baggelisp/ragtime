@@ -36,7 +36,7 @@ public sealed class QuestionRateLimitTests(SqlServerFixture sqlServer) : IAsyncL
         Assert.Equal("rate_limited", await ChatScenario.ReadProblemCodeAsync(response));
     }
 
-    [Fact(Skip = "SlidingWindowRateLimiter reports no RetryAfter, so Http/RateLimitExtensions needs a fallback.")]
+    [Fact]
     public async Task Says_when_to_retry()
     {
         using var client = _application.CreateClient();

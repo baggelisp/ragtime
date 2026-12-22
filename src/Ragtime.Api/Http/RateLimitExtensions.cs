@@ -77,11 +77,12 @@ public static class RateLimitExtensions
 
     private static async ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken cancellationToken)
     {
-        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-        {
-            context.HttpContext.Response.Headers.RetryAfter =
-                Math.Ceiling(retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
-        }
+        // The sliding window limiter does not say when a permit returns, but it frees some with every segment.
+        var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var exactDelay)
+            ? exactDelay
+            : Window / SegmentsPerWindow;
+        context.HttpContext.Response.Headers.RetryAfter =
+            Math.Ceiling(retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
 
         await ApiProblem
             .Create(StatusCodes.Status429TooManyRequests, LimitedCode, "Too many requests. Try again later.")
