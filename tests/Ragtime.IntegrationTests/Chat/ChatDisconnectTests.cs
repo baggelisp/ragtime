@@ -46,27 +46,24 @@ public sealed class ChatDisconnectTests(SqlServerFixture sqlServer) : IAsyncLife
             Assert.Equal("event: token", await reader.ReadLineAsync(TestContext.Current.CancellationToken));
         }
 
-        await model.Cancelled.WaitAsync(Patience, TestContext.Current.CancellationToken);
-        await model.Finished.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        var wasCancelled = await model.Finished.WaitAsync(Patience, TestContext.Current.CancellationToken);
         await Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
+        Assert.True(wasCancelled);
         Assert.Empty(errors.Messages);
     }
 
     private sealed class EndlessChatClient : IChatClient
     {
-        private readonly TaskCompletionSource _cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private readonly TaskCompletionSource _finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<bool> _finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public Task Cancelled => _cancelled.Task;
-
-        public Task Finished => _finished.Task;
+        /// <summary>Completes when the stream ends, with whether it was cancelled.</summary>
+        public Task<bool> Finished => _finished.Task;
 
         public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
             IEnumerable<ChatMessage> messages,
             ChatOptions? options = null,
             [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
-            using var registration = cancellationToken.Register(() => _cancelled.TrySetResult());
             try
             {
                 yield return new ChatResponseUpdate(ChatRole.Assistant, "Thinking");
@@ -74,7 +71,7 @@ public sealed class ChatDisconnectTests(SqlServerFixture sqlServer) : IAsyncLife
             }
             finally
             {
-                _finished.TrySetResult();
+                _finished.TrySetResult(cancellationToken.IsCancellationRequested);
             }
         }
 
