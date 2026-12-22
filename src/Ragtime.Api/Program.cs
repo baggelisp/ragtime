@@ -9,6 +9,9 @@ using Ragtime.Api.Mcp;
 using Ragtime.Api.Sessions;
 using Ragtime.ServiceDefaults;
 
+// The same app parses uploaded files in a child process, which needs none of the web host.
+if (ExtractionProcess.IsRequested(args)) return ExtractionProcess.Run(args);
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
@@ -33,6 +36,7 @@ app.UseStatusCodePages();
 app.UseSecurityHeaders();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.UseCrossSiteRequestBlocking();
 app.UseVisitorSession();
 app.UseRateLimiter();
 
@@ -47,6 +51,8 @@ app.MapFallbackToFile("index.html");
 
 await app.MigrateDatabaseAsync();
 await app.RunAsync();
+
+return 0;
 
 /// <summary>Visible to the integration tests.</summary>
 public partial class Program;

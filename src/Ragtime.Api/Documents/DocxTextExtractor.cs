@@ -11,6 +11,9 @@ internal static class DocxTextExtractor
     private const int MaxEntries = 2000;
     private const int BufferSize = 81920;
 
+    // Real documents stay far below this; every open element costs memory.
+    private const int MaxElementDepth = 256;
+
     public static string Extract(byte[] bytes, ExtractionLimits limits)
     {
         CheckUnpackedSizeOrThrow(bytes, limits.MaxUncompressedBytes);
@@ -36,6 +39,8 @@ internal static class DocxTextExtractor
 
         while (reader.Read())
         {
+            if (reader.Depth > MaxElementDepth) throw new ExtractionException(DocumentFailureCodes.FileUnreadable);
+
             if (reader.ElementType == typeof(Paragraph))
             {
                 if (reader.IsStartElement) openParagraphs.Push(new StringBuilder());

@@ -19,11 +19,19 @@ public sealed class DocumentsOptions
     public int OverlapTokens { get; set; } = 100;
 
     [Range(1, int.MaxValue)]
-    public int MaxExtractedCharacters { get; set; } = 2_000_000;
+    public int MaxExtractedCharacters { get; set; } = 1_000_000;
 
     /// <summary>How large a zipped document may be once unpacked.</summary>
     [Range(1, long.MaxValue)]
     public long MaxUncompressedBytes { get; set; } = 100 * 1024 * 1024;
+
+    /// <summary>Most managed memory the process that parses one file may use.</summary>
+    [Range(64L * 1024 * 1024, 8L * 1024 * 1024 * 1024)]
+    public long ExtractionMemoryLimitBytes { get; set; } = 384L * 1024 * 1024;
+
+    /// <summary>Longest the parsing of one file may take.</summary>
+    [Range(typeof(TimeSpan), "00:00:00.001", "00:10:00")]
+    public TimeSpan ExtractionTimeout { get; set; } = TimeSpan.FromSeconds(60);
 
     /// <summary>How long an upload is kept.</summary>
     [Range(typeof(TimeSpan), "00:01:00", "365.00:00:00")]

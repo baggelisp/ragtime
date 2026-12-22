@@ -112,6 +112,16 @@ public sealed class McpToolTests(SqlServerFixture sqlServer) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Search_says_when_the_model_cannot_be_reached()
+    {
+        _application.EmbeddingGenerator.Failure = new HttpRequestException("connection refused");
+
+        var result = await McpScenario.CallAsync(_client, "search_documents", new() { ["query"] = "fines" });
+
+        Assert.Contains("model_unavailable", McpScenario.ReadError(result));
+    }
+
+    [Fact]
     public async Task Search_says_when_the_model_is_still_downloading()
     {
         await using var downloading = _application.WithWebHostBuilder(builder => builder.ConfigureTestServices(

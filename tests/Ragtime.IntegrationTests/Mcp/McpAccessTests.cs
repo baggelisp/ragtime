@@ -72,6 +72,20 @@ public sealed class McpAccessTests(SqlServerFixture sqlServer)
         Assert.Contains("rate_limited", McpScenario.ReadError(third));
     }
 
+    [Fact]
+    public async Task Counts_tool_calls_against_the_daily_total()
+    {
+        await using var application = new RagtimeApplication(
+            sqlServer,
+            new Dictionary<string, string?> { ["RateLimits:QuestionsPerDayTotal"] = "1" });
+        await using var client = await McpScenario.ConnectAsync(application);
+
+        McpScenario.ReadContent(await McpScenario.CallAsync(client, "list_documents"));
+        var second = await McpScenario.CallAsync(client, "list_documents");
+
+        Assert.Contains("rate_limited", McpScenario.ReadError(second));
+    }
+
     [Theory]
     [InlineData("https://attacker.example", HttpStatusCode.Forbidden)]
     [InlineData("null", HttpStatusCode.Forbidden)]

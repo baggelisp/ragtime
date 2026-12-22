@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../Ragtime.UnitTests/Documents/PdfBomb.cs" Link="Documents/PdfBomb.cs" />
     <ProjectReference Include="../../src/Ragtime.Api/Ragtime.Api.csproj" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="xunit.v3" />

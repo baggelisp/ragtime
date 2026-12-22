@@ -40,7 +40,14 @@ internal sealed class DocumentTools(
             IncludesEverySession = IncludesEverySession,
         };
 
-        return new SearchResult(await passageSearch.FindAsync(passageQuery, cancellationToken));
+        try
+        {
+            return new SearchResult(await passageSearch.FindAsync(passageQuery, cancellationToken));
+        }
+        catch (ModelUnavailableException exception)
+        {
+            throw new McpException("model_unavailable: the model cannot be reached right now.", exception);
+        }
     }
 
     [McpServerTool(Name = "list_documents", ReadOnly = true, Destructive = false, Idempotent = true,
