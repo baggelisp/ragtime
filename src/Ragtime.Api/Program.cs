@@ -34,6 +34,7 @@ app.UseStatusCodePages();
 app.UseSecurityHeaders();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.UseCrossSiteRequestBlocking();
 app.UseVisitorSession();
 app.UseRateLimiter();
 

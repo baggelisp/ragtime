@@ -18,26 +18,69 @@ public sealed partial class AnswerStream(IChatClient chatClient, AiSettings sett
     private const string ErrorEventName = "error";
     private const string FailedCode = "generation_failed";
 
-    public async IAsyncEnumerable<SseItem<object>> StreamAsync(
+    /// <summary>
+    /// Waits for the first words, so that a model which cannot be reached is still an ordinary failed request.
+    /// Null when it failed.
+    /// </summary>
+    public async Task<IAsyncEnumerable<SseItem<object>>?> StartAsync(
         string question,
         IReadOnlyList<Passage> passages,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
-        var answer = new StringBuilder();
-        var usage = new TokenUsage(null, null);
-        var hasFailed = false;
         var options = new ChatOptions { MaxOutputTokens = settings.MaxOutputTokens };
-
-        await using var updates = chatClient
+        var updates = chatClient
             .GetStreamingResponseAsync(PromptBuilder.Build(question, passages), options, cancellationToken)
             .GetAsyncEnumerator(cancellationToken);
 
-        // Enumerated by hand, because an iterator cannot yield from inside a try with a catch.
-        while (true)
+        var usage = new TokenUsage(null, null);
+
+        try
         {
+            var hasText = false;
+            while (!hasText && await updates.MoveNextAsync())
+            {
+                usage = DecideUsageOrNull(updates.Current) ?? usage;
+                hasText = updates.Current.Text.Length > 0;
+            }
+
+            return StreamAsync(new StartedAnswer(updates, hasText, usage), passages, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            await updates.DisposeAsync();
+            if (cancellationToken.IsCancellationRequested) throw;
+
+            LogGenerationFailed(exception);
+
+            return null;
+        }
+    }
+
+    private async IAsyncEnumerable<SseItem<object>> StreamAsync(
+        StartedAnswer started,
+        IReadOnlyList<Passage> passages,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var (updates, hasUpdate, usage) = started;
+        await using var ownedUpdates = updates;
+        var answer = new StringBuilder();
+        var hasFailed = false;
+
+        // Enumerated by hand, because an iterator cannot yield from inside a try with a catch.
+        while (hasUpdate)
+        {
+            usage = DecideUsageOrNull(updates.Current) ?? usage;
+
+            var text = updates.Current.Text;
+            if (text.Length > 0)
+            {
+                answer.Append(text);
+                yield return new SseItem<object>(new TokenEvent(text), TokenEventName);
+            }
+
             try
             {
-                if (!await updates.MoveNextAsync()) break;
+                hasUpdate = await updates.MoveNextAsync();
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -50,14 +93,6 @@ public sealed partial class AnswerStream(IChatClient chatClient, AiSettings sett
                 hasFailed = true;
                 break;
             }
-
-            usage = DecideUsageOrNull(updates.Current) ?? usage;
-
-            var text = updates.Current.Text;
-            if (text.Length == 0) continue;
-
-            answer.Append(text);
-            yield return new SseItem<object>(new TokenEvent(text), TokenEventName);
         }
 
         if (hasFailed)
@@ -87,4 +122,10 @@ public sealed partial class AnswerStream(IChatClient chatClient, AiSettings sett
     // The question is left out on purpose: what visitors ask does not belong in the logs.
     [LoggerMessage(LogLevel.Error, "The model failed while answering.")]
     private partial void LogGenerationFailed(Exception exception);
+
+    /// <param name="HasUpdate">Whether the current update is still to be sent.</param>
+    private sealed record StartedAnswer(
+        IAsyncEnumerator<ChatResponseUpdate> Updates,
+        bool HasUpdate,
+        TokenUsage Usage);
 }
