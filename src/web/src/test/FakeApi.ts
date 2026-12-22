@@ -27,6 +27,8 @@ export class FakeApi {
     documents: unknown[] = []
     /** A problem code that refuses the next new collection. */
     refusal: string | null = null
+    /** A problem code that refuses the next agent question. */
+    chatRefusal: string | null = null
     requests: { method: string; url: string; body: unknown }[] = []
 
     fetch = async (url: string, init?: RequestInit): Promise<Response> => {
@@ -34,6 +36,14 @@ export class FakeApi {
         this.requests.push({ method, url, body: init?.body ?? null })
 
         if (url === '/api/chat') {
+            const isAgent = String(init?.body).includes('"mode":"agent"')
+            if (this.chatRefusal && isAgent) {
+                return Response.json(
+                    { code: this.chatRefusal },
+                    { status: 409 },
+                )
+            }
+
             const stream = new ChatStreamDouble()
             this.streams.push(stream)
 

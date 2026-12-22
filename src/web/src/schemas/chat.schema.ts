@@ -20,10 +20,21 @@ export const doneSchema = z.object({
 
 export const streamErrorSchema = z.object({ code: z.string() })
 
+/** The name is open: a tool added later must not break the stream. */
+export const toolSchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    status: z.enum(['started', 'finished', 'failed']),
+    detail: z.string().nullable(),
+})
+
+export type ToolStep = z.infer<typeof toolSchema>
+
 export type Citation = z.infer<typeof citationSchema>
 
 export type ChatEvent =
     | { type: 'token'; text: string }
     | { type: 'citation'; citation: Citation }
+    | { type: 'tool'; step: ToolStep }
     | { type: 'done'; conversationId: string }
     | { type: 'error'; code: string }

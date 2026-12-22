@@ -3,6 +3,7 @@ import {
     doneSchema,
     streamErrorSchema,
     tokenSchema,
+    toolSchema,
     type ChatEvent,
 } from '@/schemas/chat.schema'
 import { JsonUtility } from '@/utils/JsonUtility'
@@ -28,6 +29,11 @@ export class ChatEventUtility {
                 return citation.success
                     ? { type: 'citation', citation: citation.data }
                     : null
+            }
+            case 'tool': {
+                const step = toolSchema.safeParse(payload)
+
+                return step.success ? { type: 'tool', step: step.data } : null
             }
             case 'done': {
                 const done = doneSchema.safeParse(payload)

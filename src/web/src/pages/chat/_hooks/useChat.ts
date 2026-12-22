@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useReducer, useRef } from 'react'
 import { ChatApi } from '@/api/ChatApi'
+import type { ChatMode } from '@/constants/chat.constant'
 import { ERROR_CODES } from '@/constants/errorCode.constant'
 import type { ChatEvent } from '@/schemas/chat.schema'
 import type { Conversation } from '@/schemas/conversation.schema'
@@ -18,18 +19,23 @@ type StreamVariables = {
     question: string
     conversationId: string | null
     collectionIds: string[] | null
+    mode: ChatMode
     signal: AbortSignal
 }
+
+type StartParams = { id: string; question: string; mode: ChatMode }
 
 type UseChatParams = {
     stored: Conversation | null
     collectionIds: string[] | null
+    mode: ChatMode
     onAnswered: (conversationId: string) => void
 }
 
 export const useChat = ({
     stored,
     collectionIds,
+    mode,
     onAnswered,
 }: UseChatParams) => {
     const [state, dispatch] = useReducer(chatReducer, stored, createChatState)
@@ -71,7 +77,7 @@ export const useChat = ({
 
     useEffect(() => () => controllerRef.current?.abort(), [])
 
-    const start = (id: string, question: string) => {
+    const start = ({ id, question, mode }: StartParams) => {
         const controller = new AbortController()
         controllerRef.current = controller
         stream.mutate({
@@ -79,6 +85,7 @@ export const useChat = ({
             question,
             conversationId: state.conversationId,
             collectionIds,
+            mode,
             signal: controller.signal,
         })
     }
@@ -90,15 +97,24 @@ export const useChat = ({
 
         const id = crypto.randomUUID()
         dispatch({ type: 'asked', id, question })
-        start(id, question)
+        start({ id, question, mode })
     }
 
-    const retry = (exchange: Exchange) => {
+    const restart = (exchange: Exchange, restartMode: ChatMode) => {
         if (isStreaming || isNothingSearched) return
 
         dispatch({ type: 'retried', id: exchange.id })
-        start(exchange.id, exchange.question)
+        start({
+            id: exchange.id,
+            question: exchange.question,
+            mode: restartMode,
+        })
     }
+
+    const retry = (exchange: Exchange) => restart(exchange, mode)
+
+    /** For a model that cannot run the agent. */
+    const retryAsAnswer = (exchange: Exchange) => restart(exchange, 'answer')
 
     const stop = () => {
         const current = state.exchanges.find(
@@ -120,6 +136,7 @@ export const useChat = ({
         isStreaming,
         ask,
         retry,
+        retryAsAnswer,
         stop,
     }
 }
@@ -132,6 +149,8 @@ const decideAction = ({ event, id }: DecideActionParams): ChatAction | null => {
             return { type: 'tokenReceived', id, text: event.text }
         case 'citation':
             return { type: 'citationReceived', id, citation: event.citation }
+        case 'tool':
+            return { type: 'toolReceived', id, step: event.step }
         case 'done':
             return {
                 type: 'completed',

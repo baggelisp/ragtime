@@ -16,3 +16,22 @@ export const EXAMPLE_QUESTIONS = [
         questionKey: 'examples.fines.question',
     },
 ] as const
+
+export const AGENT_EXAMPLE_QUESTIONS = [
+    {
+        topicKey: 'agentExamples.summary.topic',
+        questionKey: 'agentExamples.summary.question',
+    },
+    {
+        topicKey: 'agentExamples.overview.topic',
+        questionKey: 'agentExamples.overview.question',
+    },
+    {
+        topicKey: 'agentExamples.compare.topic',
+        questionKey: 'agentExamples.compare.question',
+    },
+    {
+        topicKey: 'agentExamples.combine.topic',
+        questionKey: 'agentExamples.combine.question',
+    },
+] as const

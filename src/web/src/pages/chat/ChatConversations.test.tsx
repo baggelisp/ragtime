@@ -96,7 +96,7 @@ describe('conversations', () => {
         await user.type(getField(), 'And then?{Enter}')
         await latestStream(2)
         expect(api.requests.at(-1)?.body).toBe(
-            '{"question":"And then?","conversationId":"c1","collectionIds":null}',
+            '{"question":"And then?","conversationId":"c1","collectionIds":null,"mode":"answer"}',
         )
     })
 

@@ -72,7 +72,9 @@
         "disclaimer": "Answers can be wrong. Check the sources.",
         "announceWriting": "Writing the answer",
         "announceDone": "Answer ready. {{answer}}",
-        "announceStopped": "Answer stopped"
+        "announceStopped": "Answer stopped",
+        "working": "Working on it",
+        "askInAnswerMode": "Ask again in Answer mode"
     },
     "answer": {
         "openSource": "Open source {{index}}: {{name}}"
@@ -113,7 +115,9 @@
         "collectionNameInvalid": "Use 1 to 60 characters.",
         "collectionNameTaken": "You already have a collection with this name.",
         "tooManyCollections": "You can have up to 5 collections. Delete one first.",
-        "collectionNotFound": "This collection no longer exists."
+        "collectionNotFound": "This collection no longer exists.",
+        "agentNotSupported": "The answering model cannot use Agent mode.",
+        "agentLimitReached": "The agent reached its limit before it could finish. Try a narrower question, or use Answer mode."
     },
     "failures": {
         "noTextFound": "No text found. A scanned PDF has only images.",
@@ -153,5 +157,60 @@
         "deleteBody_zero": "“{{name}}” is empty and will be removed.",
         "deleteBody_one": "“{{name}}” and its {{count}} document will be removed.",
         "deleteBody_other": "“{{name}}” and its {{count}} documents will be removed."
+    },
+    "mode": {
+        "legend": "How to answer",
+        "answer": "Answer",
+        "agent": "Agent",
+        "agentHint": "Searches several times and can summarise whole documents. Slower."
+    },
+    "steps": {
+        "title": "Steps",
+        "count_one": "{{count}} step",
+        "count_other": "{{count}} steps",
+        "search": {
+            "started": "Searching for “{{detail}}”",
+            "finished": "Searched for “{{detail}}”",
+            "failed": "Could not search for “{{detail}}”",
+            "startedPlain": "Searching the documents",
+            "finishedPlain": "Searched the documents",
+            "failedPlain": "Could not search the documents"
+        },
+        "list": {
+            "started": "Listing the documents",
+            "finished": "Listed the documents",
+            "failed": "Could not list the documents"
+        },
+        "summarize": {
+            "started": "Summarising {{detail}}",
+            "finished": "Summarised {{detail}}",
+            "failed": "Could not summarise {{detail}}",
+            "startedPlain": "Summarising a document",
+            "finishedPlain": "Summarised a document",
+            "failedPlain": "Could not summarise a document"
+        },
+        "other": {
+            "started": "Working on a step",
+            "finished": "Finished a step",
+            "failed": "A step failed"
+        }
+    },
+    "agentExamples": {
+        "summary": {
+            "topic": "Summary",
+            "question": "Summarise the high-risk systems document"
+        },
+        "overview": {
+            "topic": "Overview",
+            "question": "What do my documents cover, one by one?"
+        },
+        "compare": {
+            "topic": "Comparison",
+            "question": "How do the duties of providers and deployers differ?"
+        },
+        "combine": {
+            "topic": "Across documents",
+            "question": "Which banned practices exist, and what are the fines for them?"
+        }
     }
 }
