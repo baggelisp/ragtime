@@ -33,6 +33,10 @@ const ERROR_KEYS_BY_CODE = {
     cross_site_request: 'errors.crossSiteRequest',
     conversation_not_found: 'errors.conversationNotFound',
     conversation_full: 'errors.conversationFull',
+    too_many_collections: 'errors.tooManyCollections',
+    collection_name_taken: 'errors.collectionNameTaken',
+    collection_name_invalid: 'errors.collectionNameInvalid',
+    collection_not_found: 'errors.collectionNotFound',
 } as const
 
 const FAILURE_KEYS_BY_CODE = {

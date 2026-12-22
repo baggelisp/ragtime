@@ -2,9 +2,13 @@ import { useTranslation } from 'react-i18next'
 import { EXAMPLE_QUESTIONS } from '@/constants/example.constant'
 import ChatEmptyStateExampleCard from './ChatEmptyStateExampleCard'
 
-type ChatEmptyStateExampleListProps = { onAsk: (question: string) => void }
+type ChatEmptyStateExampleListProps = {
+    isBlocked: boolean
+    onAsk: (question: string) => void
+}
 
 const ChatEmptyStateExampleList = ({
+    isBlocked,
     onAsk,
 }: ChatEmptyStateExampleListProps) => {
     const { t } = useTranslation()
@@ -19,6 +23,7 @@ const ChatEmptyStateExampleList = ({
                     key={example.questionKey}
                     topic={t(example.topicKey)}
                     question={t(example.questionKey)}
+                    isBlocked={isBlocked}
                     onAsk={onAsk}
                 />
             ))}

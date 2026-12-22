@@ -33,6 +33,21 @@ describe('ErrorUtility', () => {
         )
     })
 
+    it('knows the collection codes', () => {
+        const codes = [
+            'too_many_collections',
+            'collection_name_taken',
+            'collection_name_invalid',
+            'collection_not_found',
+        ]
+
+        for (const code of codes) {
+            expect(ErrorUtility.decideMessageKey(code)).not.toBe(
+                'errors.unknown',
+            )
+        }
+    })
+
     it('has a text in both languages for every code', () => {
         const keys = [
             ...ERROR_MESSAGE_KEYS.values(),

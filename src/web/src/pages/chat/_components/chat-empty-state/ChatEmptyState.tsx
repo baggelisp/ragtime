@@ -2,9 +2,12 @@ import { useTranslation } from 'react-i18next'
 import ChatEmptyStateExampleList from './ChatEmptyStateExampleList'
 import ChatEmptyStateSteps from './ChatEmptyStateSteps'
 
-type ChatEmptyStateProps = { onAsk: (question: string) => void }
+type ChatEmptyStateProps = {
+    isBlocked: boolean
+    onAsk: (question: string) => void
+}
 
-const ChatEmptyState = ({ onAsk }: ChatEmptyStateProps) => {
+const ChatEmptyState = ({ isBlocked, onAsk }: ChatEmptyStateProps) => {
     const { t } = useTranslation()
 
     return (
@@ -23,7 +26,7 @@ const ChatEmptyState = ({ onAsk }: ChatEmptyStateProps) => {
                     {t('empty.lead')}
                 </p>
             </div>
-            <ChatEmptyStateExampleList onAsk={onAsk} />
+            <ChatEmptyStateExampleList isBlocked={isBlocked} onAsk={onAsk} />
             <ChatEmptyStateSteps />
         </section>
     )

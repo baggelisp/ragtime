@@ -5,11 +5,16 @@ import type { Exchange } from '../../_hooks/chat.reducer'
 import ChatExchangeAction from './ChatExchangeAction'
 
 type ChatExchangeAlertProps = {
+    isBlocked: boolean
     exchange: Exchange
     onRetry: (exchange: Exchange) => void
 }
 
-const ChatExchangeAlert = ({ exchange, onRetry }: ChatExchangeAlertProps) => {
+const ChatExchangeAlert = ({
+    isBlocked,
+    exchange,
+    onRetry,
+}: ChatExchangeAlertProps) => {
     const { t } = useTranslation()
     const message = t(ErrorUtility.decideMessageKey(exchange.errorCode))
 
@@ -27,7 +32,11 @@ const ChatExchangeAlert = ({ exchange, onRetry }: ChatExchangeAlertProps) => {
                 />
                 {message}
             </p>
-            <ChatExchangeAction exchange={exchange} onRetry={onRetry} />
+            <ChatExchangeAction
+                exchange={exchange}
+                isBlocked={isBlocked}
+                onRetry={onRetry}
+            />
         </div>
     )
 }

@@ -17,15 +17,21 @@ type StreamVariables = {
     id: string
     question: string
     conversationId: string | null
+    collectionIds: string[] | null
     signal: AbortSignal
 }
 
 type UseChatParams = {
     stored: Conversation | null
+    collectionIds: string[] | null
     onAnswered: (conversationId: string) => void
 }
 
-export const useChat = ({ stored, onAnswered }: UseChatParams) => {
+export const useChat = ({
+    stored,
+    collectionIds,
+    onAnswered,
+}: UseChatParams) => {
     const [state, dispatch] = useReducer(chatReducer, stored, createChatState)
     const controllerRef = useRef<AbortController | null>(null)
     const isStreaming = state.exchanges.some(
@@ -72,12 +78,15 @@ export const useChat = ({ stored, onAnswered }: UseChatParams) => {
             id,
             question,
             conversationId: state.conversationId,
+            collectionIds,
             signal: controller.signal,
         })
     }
 
+    const isNothingSearched = collectionIds?.length === 0
+
     const ask = (question: string) => {
-        if (isStreaming) return
+        if (isStreaming || isNothingSearched) return
 
         const id = crypto.randomUUID()
         dispatch({ type: 'asked', id, question })
@@ -85,7 +94,7 @@ export const useChat = ({ stored, onAnswered }: UseChatParams) => {
     }
 
     const retry = (exchange: Exchange) => {
-        if (isStreaming) return
+        if (isStreaming || isNothingSearched) return
 
         dispatch({ type: 'retried', id: exchange.id })
         start(exchange.id, exchange.question)

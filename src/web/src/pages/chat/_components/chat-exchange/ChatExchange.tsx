@@ -8,12 +8,14 @@ import ChatExchangeAlert from './ChatExchangeAlert'
 import ChatExchangeStatus from './ChatExchangeStatus'
 
 type ChatExchangeProps = {
+    isBlocked: boolean
     exchange: Exchange
     onRetry: (exchange: Exchange) => void
     onOpenSource: (citation: Citation) => void
 }
 
 const ChatExchange = ({
+    isBlocked,
     exchange,
     onRetry,
     onOpenSource,
@@ -39,7 +41,11 @@ const ChatExchange = ({
                 <div className="flex min-w-0 flex-col gap-4">
                     <ChatAnswer exchange={exchange} sources={sources} />
                     <ChatExchangeStatus exchange={exchange} />
-                    <ChatExchangeAlert exchange={exchange} onRetry={onRetry} />
+                    <ChatExchangeAlert
+                        exchange={exchange}
+                        isBlocked={isBlocked}
+                        onRetry={onRetry}
+                    />
                 </div>
                 <ChatSources exchange={exchange} sources={sources} />
             </div>

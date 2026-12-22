@@ -75,7 +75,7 @@ describe('ChatPage', () => {
             ([url]) => url === '/api/chat',
         )
         expect(chatCall?.[1]?.body).toBe(
-            '{"question":"How large are the fines?","conversationId":null}',
+            '{"question":"How large are the fines?","conversationId":null,"collectionIds":null}',
         )
 
         await user.click(screen.getByRole('button', { name: /^Open source 1/ }))

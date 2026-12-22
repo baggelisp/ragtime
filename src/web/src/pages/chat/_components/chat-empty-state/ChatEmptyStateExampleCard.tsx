@@ -3,12 +3,14 @@ import { QUESTION_FIELD_ID } from '@/constants/element.constant'
 import { useFocusRescue } from '../../_hooks/useFocusRescue'
 
 type ChatEmptyStateExampleCardProps = {
+    isBlocked: boolean
     topic: string
     question: string
     onAsk: (question: string) => void
 }
 
 const ChatEmptyStateExampleCard = ({
+    isBlocked,
     topic,
     question,
     onAsk,
@@ -21,8 +23,9 @@ const ChatEmptyStateExampleCard = ({
             <button
                 ref={rescueRef}
                 type="button"
+                disabled={isBlocked}
                 onClick={handleClick}
-                className="group flex w-full flex-col gap-1 rounded-xl border border-line bg-surface p-3 text-left md:gap-2 md:p-4 shadow-sm transition hover:border-accent hover:shadow-md motion-safe:hover:-translate-y-0.5"
+                className="group flex w-full flex-col gap-1 rounded-xl border border-line bg-surface p-3 text-left md:gap-2 md:p-4 shadow-sm transition enabled:hover:border-accent enabled:hover:shadow-md disabled:opacity-60 motion-safe:enabled:hover:-translate-y-0.5"
             >
                 <span className="flex items-center justify-between gap-2 text-xs font-semibold tracking-wider text-muted uppercase">
                     {topic}

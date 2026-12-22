@@ -1,15 +1,26 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { DocumentResponse } from '@/schemas/document.schema'
-import DocumentsCard from './DocumentsCard'
+import type { Collection } from '@/schemas/collection.schema'
+import type { CollectionSelection } from '../../_hooks/useCollectionSelection'
+import DocumentsContent from './DocumentsContent'
 import LoadAlert from '../LoadAlert'
 
 type DocumentsListProps = {
     documents: UseQueryResult<DocumentResponse[]>
+    collections: Collection[]
+    selection: CollectionSelection
     onDelete: (target: DocumentResponse) => void
+    onDeleteCollection: (target: Collection) => void
 }
 
-const DocumentsList = ({ documents, onDelete }: DocumentsListProps) => {
+const DocumentsList = ({
+    documents,
+    collections,
+    selection,
+    onDelete,
+    onDeleteCollection,
+}: DocumentsListProps) => {
     const { t } = useTranslation()
 
     const handleRetry = () => void documents.refetch()
@@ -25,15 +36,13 @@ const DocumentsList = ({ documents, onDelete }: DocumentsListProps) => {
     return (
         <div className="flex flex-col gap-2">
             <LoadAlert error={documents.error} onRetry={handleRetry} />
-            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-1">
-                {documents.data.map((item) => (
-                    <DocumentsCard
-                        key={item.id}
-                        item={item}
-                        onDelete={onDelete}
-                    />
-                ))}
-            </ul>
+            <DocumentsContent
+                documents={documents.data}
+                collections={collections}
+                selection={selection}
+                onDelete={onDelete}
+                onDeleteCollection={onDeleteCollection}
+            />
         </div>
     )
 }

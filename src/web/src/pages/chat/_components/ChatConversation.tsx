@@ -4,6 +4,7 @@ import ChatEmptyState from './chat-empty-state/ChatEmptyState'
 import ChatExchangeList from './chat-exchange/ChatExchangeList'
 
 type ChatConversationProps = {
+    isBlocked: boolean
     exchanges: Exchange[]
     onAsk: (question: string) => void
     onRetry: (exchange: Exchange) => void
@@ -11,16 +12,19 @@ type ChatConversationProps = {
 }
 
 const ChatConversation = ({
+    isBlocked,
     exchanges,
     onAsk,
     onRetry,
     onOpenSource,
 }: ChatConversationProps) => {
-    if (exchanges.length === 0) return <ChatEmptyState onAsk={onAsk} />
+    if (exchanges.length === 0)
+        return <ChatEmptyState isBlocked={isBlocked} onAsk={onAsk} />
 
     return (
         <ChatExchangeList
             exchanges={exchanges}
+            isBlocked={isBlocked}
             onRetry={onRetry}
             onOpenSource={onOpenSource}
         />
