@@ -6,6 +6,7 @@ using Ragtime.Api.Conversations;
 using Ragtime.Api.Data;
 using Ragtime.Api.Documents;
 using Ragtime.Api.Http;
+using Ragtime.Api.Mcp;
 using Ragtime.Api.Sessions;
 using Ragtime.ServiceDefaults;
 
@@ -21,6 +22,7 @@ builder.AddRagtimeRateLimits();
 builder.AddDocuments();
 builder.AddChat();
 builder.AddConversations();
+builder.AddRagtimeMcp();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddVisitorSession();
 builder.Services.AddProblemDetails();
@@ -46,6 +48,7 @@ app.MapAiEndpoints();
 app.MapDocumentsEndpoints();
 app.MapChatEndpoints();
 app.MapConversationEndpoints();
+app.MapMcpEndpoints();
 app.MapFallback("/api/{**path}", () => TypedResults.NotFound());
 app.MapFallbackToFile("index.html");
 

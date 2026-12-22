@@ -5,7 +5,9 @@ internal sealed class VisitorSessionMiddleware(RequestDelegate next)
 {
     public const string CookieName = "ragtime_session";
     private const string IdFormat = "N";
-    private static readonly TimeSpan Lifetime = TimeSpan.FromHours(24);
+
+    // Longer than the data is kept, because a conversation lives on for a day after each question.
+    private static readonly TimeSpan Lifetime = TimeSpan.FromDays(30);
 
     public async Task InvokeAsync(HttpContext context, VisitorSession session)
     {
