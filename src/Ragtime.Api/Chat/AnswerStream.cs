@@ -100,13 +100,14 @@ public sealed partial class AnswerStream(
             }
         }
 
-        if (hasFailed)
+        var text = answer.ToString();
+        // A content filter, for example, can end a stream without a word. There is no answer to keep then.
+        if (hasFailed || string.IsNullOrWhiteSpace(text))
         {
             yield return new SseItem<object>(new ErrorEvent(FailedCode), ErrorEventName);
             yield break;
         }
 
-        var text = answer.ToString();
         CitationEvent[] citations =
         [
             .. CitationParser.Parse(text, request.Passages.Count)

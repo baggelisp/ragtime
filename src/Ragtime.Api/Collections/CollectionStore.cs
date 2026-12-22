@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Ragtime.Api.Conversations;
 using Ragtime.Api.Data;
 using Ragtime.Api.Data.Entities;
 
@@ -28,22 +29,32 @@ public sealed class CollectionStore(RagtimeDbContext database, TimeProvider time
     }
 
     /// <summary>Deletes the collection with its documents. Null when it did.</summary>
-    internal Task<ProblemHttpResult?> DeleteAsync(Guid id, Guid sessionId, CancellationToken cancellationToken) =>
-        database.WithDocumentLockAsync(
+    internal async Task<ProblemHttpResult?> DeleteAsync(
+        Guid id,
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        // Looked at first without the lock, so that an id that cannot be deleted does not wait behind the uploads.
+        var refusal = await CheckDeletableAsync(id, sessionId, cancellationToken);
+        if (refusal is not null) return refusal;
+
+        var problem = await database.WithDocumentLockAsync(
             sessionId,
             async token =>
             {
-                var found = await FindVisibleOrNullAsync(id, sessionId, token);
-                if (found is null) return CollectionProblems.NotFound();
-
-                if (found.SessionId is null) return CollectionProblems.SampleReadOnly();
+                var changed = await CheckDeletableAsync(id, sessionId, token);
+                if (changed is not null) return changed;
 
                 await database.Documents.Where(document => document.CollectionId == id).ExecuteDeleteAsync(token);
                 await database.Collections.Where(collection => collection.Id == id).ExecuteDeleteAsync(token);
 
-                return (ProblemHttpResult?)null;
+                return null;
             },
             cancellationToken);
+        if (problem is null) await CitationPreviews.DropDeletedAsync(database, sessionId, cancellationToken);
+
+        return problem;
+    }
 
     /// <summary>
     /// The collection an upload goes into. Only for work that holds the session's document lock. A missing default
@@ -99,6 +110,18 @@ public sealed class CollectionStore(RagtimeDbContext database, TimeProvider time
                 token => expired.Where(collection => collection.SessionId == sessionId).ExecuteDeleteAsync(token),
                 cancellationToken);
         }
+    }
+
+    /// <summary>Null when the session may delete the collection.</summary>
+    private async Task<ProblemHttpResult?> CheckDeletableAsync(
+        Guid id,
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        var found = await FindVisibleOrNullAsync(id, sessionId, cancellationToken);
+        if (found is null) return CollectionProblems.NotFound();
+
+        return found.SessionId is null ? CollectionProblems.SampleReadOnly() : null;
     }
 
     private async Task<ProblemHttpResult?> TryAddAsync(Collection added, CancellationToken cancellationToken)

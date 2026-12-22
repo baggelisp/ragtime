@@ -20,7 +20,11 @@ public sealed class CollectionUploadTests(SqlServerFixture sqlServer) : IAsyncLi
         // The race is narrow, so several visitors make their first uploads.
         await using var application = new RagtimeApplication(
             sqlServer,
-            new Dictionary<string, string?> { ["RateLimits:UploadsPerHour"] = "100" });
+            new Dictionary<string, string?>
+            {
+                ["RateLimits:UploadsPerHour"] = "100",
+                ["RateLimits:UploadsPerDay"] = "100",
+            });
         foreach (var _ in Enumerable.Range(1, 6))
         {
             var (visitor, _) = await ChatScenario.CreateVisitorAsync(application);

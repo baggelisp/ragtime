@@ -53,6 +53,8 @@ resource app 'Microsoft.App/containerApps@2025-07-01' = {
             { name: 'AZURE_CLIENT_ID', value: identityClientId }
             // The ingress is the one proxy in front of the app.
             { name: 'RateLimits__TrustedProxies', value: '1' }
+            // Less text per document than the local default, so that visitors cannot fill the free database.
+            { name: 'Documents__MaxExtractedCharacters', value: '200000' }
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: secretName }
           ]
           probes: [

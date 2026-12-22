@@ -1,7 +1,5 @@
-using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using Ragtime.Api.Chat;
 using Ragtime.Api.Data;
 using Ragtime.Api.Sessions;
 
@@ -55,11 +53,13 @@ public static class ConversationEndpoints
 
         if (conversation is null) return ConversationProblems.NotFound();
 
-        var exchanges = conversation.Messages.Select(message => new ExchangeResponse(
-            message.Id,
-            message.Question,
-            message.Answer,
-            JsonSerializer.Deserialize<CitationEvent[]>(message.Citations, JsonSerializerOptions.Web) ?? []));
+        var citations = await CitationPreviews.ReadAsync(
+            database,
+            [.. conversation.Messages.Select(message => message.Citations)],
+            cancellationToken);
+        var exchanges = conversation.Messages.Zip(
+            citations,
+            (message, cited) => new ExchangeResponse(message.Id, message.Question, message.Answer, cited));
 
         return TypedResults.Ok(new ConversationResponse(conversation.Id, conversation.Title, [.. exchanges]));
     }

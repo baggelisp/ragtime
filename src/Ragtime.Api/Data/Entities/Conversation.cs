@@ -10,9 +10,10 @@ public sealed class Conversation
 
     public required string Title { get; init; }
 
+    /// <summary>Retention counts from here, so that nothing lives on because it is still being asked about.</summary>
     public required DateTimeOffset CreatedAt { get; init; }
 
-    /// <summary>When the last exchange was added. Retention counts from here.</summary>
+    /// <summary>When the last exchange was added.</summary>
     public DateTimeOffset UpdatedAt { get; set; }
 
     public List<Message> Messages { get; init; } = [];

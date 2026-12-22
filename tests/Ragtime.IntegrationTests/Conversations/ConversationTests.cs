@@ -138,16 +138,16 @@ public sealed class ConversationTests(SqlServerFixture sqlServer) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task Forgets_conversations_a_day_after_their_last_update()
+    public async Task Forgets_conversations_a_day_after_they_were_started()
     {
         var (visitor, sessionId) = await ChatScenario.CreateVisitorAsync(_application);
         var now = _application.Time.GetUtcNow();
         await ConversationScenario.StoreAsync(
             _application,
-            new StoredConversation(sessionId) { UpdatedAt = now.AddHours(-23.9) });
+            new StoredConversation(sessionId) { CreatedAt = now.AddHours(-23.9), UpdatedAt = now });
         var recent = await ConversationScenario.StoreAsync(
             _application,
-            new StoredConversation(sessionId) { UpdatedAt = now.AddHours(-1) });
+            new StoredConversation(sessionId) { CreatedAt = now.AddHours(-1) });
 
         _application.Time.Advance(TimeSpan.FromMinutes(15));
 
