@@ -7,7 +7,10 @@ using Microsoft.Extensions.Options;
 
 namespace Ragtime.Api.Http;
 
-/// <summary>Limits per client address, because a visitor can drop the session cookie at will.</summary>
+/// <summary>
+/// Limits per client address, because a visitor can drop the session cookie at will, and daily limits over all of
+/// them, because addresses are cheap too.
+/// </summary>
 public static class RateLimitExtensions
 {
     private const string LimitedCode = "rate_limited";
@@ -34,13 +37,18 @@ public static class RateLimitExtensions
                 forwarded.KnownProxies.Clear();
             });
 
+        builder.Services.AddSingleton<DailyLimits>();
         builder.Services.AddRateLimiter(limiter =>
         {
             limiter.OnRejected = WriteRejectionAsync;
-            limiter.AddPolicy(RateLimitPolicies.Questions, context =>
-                CreatePartition(context, limits => limits.QuestionsPerHour));
-            limiter.AddPolicy(RateLimitPolicies.Uploads, context =>
-                CreatePartition(context, limits => limits.UploadsPerHour));
+            limiter.AddPolicy(RateLimitPolicies.Questions, context => CreatePartition(
+                context,
+                limits => limits.QuestionsPerHour,
+                daily => daily.Questions));
+            limiter.AddPolicy(RateLimitPolicies.Uploads, context => CreatePartition(
+                context,
+                limits => limits.UploadsPerHour,
+                daily => daily.Uploads));
         });
 
         return builder;
@@ -61,18 +69,24 @@ public static class RateLimitExtensions
 
     private static RateLimitPartition<string> CreatePartition(
         HttpContext context,
-        Func<RateLimitOptions, int> selectLimit)
+        Func<RateLimitOptions, int> selectLimit,
+        Func<DailyLimits, RateLimiter> selectTotal)
     {
         var limits = context.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value;
+        var total = selectTotal(context.RequestServices.GetRequiredService<DailyLimits>());
 
-        return RateLimitPartition.GetSlidingWindowLimiter(
+        return RateLimitPartition.Get(
             DecideClientKey(context.Connection.RemoteIpAddress),
-            _ => new SlidingWindowRateLimiterOptions
-            {
-                PermitLimit = selectLimit(limits),
-                Window = Window,
-                SegmentsPerWindow = SegmentsPerWindow,
-            });
+            _ => new ClientAndTotalRateLimiter(
+                new SlidingWindowRateLimiter(new SlidingWindowRateLimiterOptions
+                {
+                    PermitLimit = selectLimit(limits),
+                    Window = Window,
+                    SegmentsPerWindow = SegmentsPerWindow,
+                    // The partitioned limiter replenishes all clients from one timer.
+                    AutoReplenishment = false,
+                }),
+                total));
     }
 
     private static async ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken cancellationToken)

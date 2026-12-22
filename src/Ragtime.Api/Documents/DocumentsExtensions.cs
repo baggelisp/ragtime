@@ -21,7 +21,9 @@ public static class DocumentsExtensions
 
             return new TextChunker(options.ChunkTokens, options.OverlapTokens);
         });
+        builder.Services.AddSingleton<IsolatedTextExtractor>();
         builder.Services.AddSingleton<IngestionQueue>();
+        builder.Services.AddSingleton<SampleSeedingSignal>();
         builder.Services.AddScoped<DocumentUploader>();
         builder.Services.AddScoped<DocumentIngestor>();
         builder.Services.AddScoped<SampleSeeder>();

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +11,6 @@ namespace Ragtime.IntegrationTests.Http;
 public sealed class QuestionRateLimitTests(SqlServerFixture sqlServer) : IAsyncLifetime
 {
     private const int Limit = 2;
-    private const string Proxy = "10.0.0.1";
     private const string Visitor = "203.0.113.7";
     private readonly RagtimeApplication _application = new(sqlServer, new Dictionary<string, string?>
     {
@@ -82,20 +80,5 @@ public sealed class QuestionRateLimitTests(SqlServerFixture sqlServer) : IAsyncL
         if (forwardedFor is not null) request.Headers.Add("X-Forwarded-For", forwardedFor);
 
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
-    }
-
-    /// <summary>The test server has no network, so this plays the address of the reverse proxy.</summary>
-    private sealed class ProxyConnection : IStartupFilter
-    {
-        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
-        {
-            app.Use((context, nextMiddleware) =>
-            {
-                context.Connection.RemoteIpAddress = IPAddress.Parse(Proxy);
-
-                return nextMiddleware(context);
-            });
-            next(app);
-        };
     }
 }
