@@ -1,7 +1,6 @@
 using Microsoft.Data.SqlTypes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Options;
 using Ragtime.Api.Ai;
 using Ragtime.Api.Data;
 using Ragtime.Api.Data.Entities;
@@ -13,7 +12,7 @@ internal sealed class DocumentIngestor(
     RagtimeDbContext database,
     IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator,
     TextChunker chunker,
-    IOptions<DocumentsOptions> options,
+    IsolatedTextExtractor textExtractor,
     AiSettings aiSettings)
 {
     private const int EmbeddingBatchSize = 16;
@@ -38,9 +37,7 @@ internal sealed class DocumentIngestor(
         string text;
         try
         {
-            text = DocumentFileTypes.ExtractText(new DocumentFile(type.Value, upload.Bytes), new ExtractionLimits(
-                options.Value.MaxExtractedCharacters,
-                options.Value.MaxUncompressedBytes));
+            text = await textExtractor.ExtractAsync(new DocumentFile(type.Value, upload.Bytes), cancellationToken);
         }
         catch (ExtractionException exception)
         {

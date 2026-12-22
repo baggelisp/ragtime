@@ -37,6 +37,24 @@ internal static class DocumentFiles
         return stream.ToArray();
     }
 
+    /// <summary>A paragraph inside <paramref name="depth"/> content controls, one within the other.</summary>
+    public static byte[] NestedDocx(int depth)
+    {
+        using var stream = new MemoryStream();
+        using (var document = WordprocessingDocument.Create(stream, WordprocessingDocumentType.Document))
+        {
+            var part = document.AddMainDocumentPart();
+            using var writer = new StreamWriter(part.GetStream(FileMode.Create));
+            writer.Write("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>");
+            for (var level = 0; level < depth; level++) writer.Write("<w:sdt><w:sdtContent>");
+            writer.Write("<w:p><w:r><w:t>Deep.</w:t></w:r></w:p>");
+            for (var level = 0; level < depth; level++) writer.Write("</w:sdtContent></w:sdt>");
+            writer.Write("</w:body></w:document>");
+        }
+
+        return stream.ToArray();
+    }
+
     public static Paragraph Paragraph(string text) => new(new Run(new Text(text)));
 
     public static Table Table(params string[] cells) =>
