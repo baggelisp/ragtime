@@ -51,6 +51,26 @@ public sealed class ChatStreamTests(SqlServerFixture sqlServer) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Corrects_a_number_that_points_at_another_passage_than_the_quoted_one()
+    {
+        var (visitor, sessionId) = await ChatScenario.CreateVisitorAsync(_application);
+        const string quoted = "The law does apply to every provider in the union from 2026.";
+        await ChatScenario.StoreDocumentAsync(
+            _application,
+            new StoredDocument("act.pdf", sessionId, "When does the law apply?", quoted));
+        _application.ChatClient.Answer = "The law does apply to every provider in the union [1].";
+
+        using var response = await ChatScenario.AskAsync(visitor, Question);
+        var events = await ChatScenario.ReadEventsAsync(response);
+
+        var tokens = events.TakeWhile(item => item.Name == "token");
+        Assert.EndsWith("union [2].", string.Concat(tokens.Select(item => item.Data.GetProperty("text").GetString())));
+        var citation = Assert.Single(events, item => item.Name == "citation").Data;
+        Assert.Equal(2, citation.GetProperty("index").GetInt32());
+        Assert.Equal(quoted, citation.GetProperty("preview").GetString());
+    }
+
+    [Fact]
     public async Task Asks_the_model_with_the_five_closest_passages_and_an_output_cap()
     {
         var (visitor, sessionId) = await ChatScenario.CreateVisitorAsync(_application);
@@ -70,7 +90,7 @@ public sealed class ChatStreamTests(SqlServerFixture sqlServer) : IAsyncLifetime
         await ChatScenario.ReadEventsAsync(response);
 
         var prompt = Assert.Single(_application.ChatClient.Requests).Single(message => message.Role == ChatRole.User);
-        Assert.StartsWith("Sources:\n\n[1] act.pdf\nWhen does the law apply?\n\n", prompt.Text);
+        Assert.StartsWith("Sources:\n\n[1] act.pdf\nWhen does the law apply?\n(end of source [1])\n\n", prompt.Text);
         Assert.Contains("[5] act.pdf\n", prompt.Text);
         Assert.DoesNotContain("[6]", prompt.Text);
         Assert.DoesNotContain("Bananas", prompt.Text);
