@@ -91,7 +91,7 @@ describe('collections', () => {
         await user.type(getField(), 'Why?{Enter}')
         await waitFor(() =>
             expect(listBodies('/api/chat')).toEqual([
-                '{"question":"Why?","conversationId":null,"collectionIds":["s"]}',
+                '{"question":"Why?","conversationId":null,"collectionIds":["s"],"mode":"answer"}',
             ]),
         )
     })

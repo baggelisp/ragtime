@@ -1,4 +1,5 @@
 import { ApiError } from '@/api/ApiError'
+import type { ChatMode } from '@/constants/chat.constant'
 import { ERROR_CODES } from '@/constants/errorCode.constant'
 import { HttpUtility } from '@/utils/HttpUtility'
 import { SseParser, type SseEvent } from '@/utils/SseParser'
@@ -8,6 +9,7 @@ export type AskParams = {
     conversationId: string | null
     /** Null searches everything. */
     collectionIds: string[] | null
+    mode: ChatMode
     signal: AbortSignal
 }
 
@@ -16,6 +18,7 @@ export class ChatApi {
         question,
         conversationId,
         collectionIds,
+        mode,
         signal,
     }: AskParams): AsyncGenerator<SseEvent> {
         const response = await HttpUtility.request('/api/chat', {
@@ -25,6 +28,7 @@ export class ChatApi {
                 question,
                 conversationId,
                 collectionIds,
+                mode,
             }),
             signal,
         })

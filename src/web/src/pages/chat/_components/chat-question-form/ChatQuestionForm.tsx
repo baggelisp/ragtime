@@ -2,16 +2,19 @@ import type { KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QUESTION_FIELD_ID } from '@/constants/element.constant'
 import type { QuestionValues } from '@/schemas/question.schema'
+import type { ModeControl } from '../../_hooks/mode-control'
 import type { SearchScope } from '../../_hooks/search-scope'
 import { useQuestionForm } from '../../_hooks/useQuestionForm'
 import ChatQuestionFormAction from './ChatQuestionFormAction'
 import ChatQuestionFormError from './ChatQuestionFormError'
+import ChatQuestionFormMode from './ChatQuestionFormMode'
 import ChatQuestionFormScope from './ChatQuestionFormScope'
 
 type ChatQuestionFormProps = {
     isAutoFocused: boolean
     isStreaming: boolean
     scope: SearchScope
+    modeControl: ModeControl
     onAsk: (question: string) => void
     onStop: () => void
 }
@@ -20,6 +23,7 @@ const ChatQuestionForm = ({
     isAutoFocused,
     isStreaming,
     scope,
+    modeControl,
     onAsk,
     onStop,
 }: ChatQuestionFormProps) => {
@@ -60,6 +64,7 @@ const ChatQuestionForm = ({
             className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-line bg-paper px-4 py-3 md:px-8"
         >
             <ChatQuestionFormScope id={scopeId} scope={scope} />
+            <ChatQuestionFormMode modeControl={modeControl} />
             <div className="flex max-w-3xl items-end gap-2 rounded-2xl border border-field bg-surface p-2 shadow-sm focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40">
                 <label htmlFor={QUESTION_FIELD_ID} className="sr-only">
                     {t('chat.questionLabel')}
