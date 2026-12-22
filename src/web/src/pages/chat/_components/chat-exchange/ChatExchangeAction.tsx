@@ -28,11 +28,14 @@ const ChatExchangeAction = ({
         exchange.errorCode === ERROR_CODES.conversationFull
         || exchange.errorCode === ERROR_CODES.conversationNotFound
 
-    const isUnsupported = exchange.errorCode === ERROR_CODES.agentNotSupported
-    const label = decideLabel({ isUnsupported, t })
+    // Another try in Agent mode would be refused again.
+    const isAgentRefused =
+        exchange.errorCode === ERROR_CODES.agentNotSupported
+        || exchange.errorCode === ERROR_CODES.agentRateLimited
+    const label = decideLabel({ isAgentRefused, t })
 
     const handleRetry = () => {
-        if (isUnsupported) return onAnswerInstead(exchange)
+        if (isAgentRefused) return onAnswerInstead(exchange)
 
         onRetry(exchange)
     }
@@ -64,9 +67,9 @@ const ChatExchangeAction = ({
     )
 }
 
-type DecideLabelParams = { isUnsupported: boolean; t: TFunction }
+type DecideLabelParams = { isAgentRefused: boolean; t: TFunction }
 
-const decideLabel = ({ isUnsupported, t }: DecideLabelParams) =>
-    isUnsupported ? t('chat.askInAnswerMode') : t('chat.retry')
+const decideLabel = ({ isAgentRefused, t }: DecideLabelParams) =>
+    isAgentRefused ? t('chat.askInAnswerMode') : t('chat.retry')
 
 export default ChatExchangeAction
