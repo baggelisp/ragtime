@@ -20,7 +20,7 @@ const ChatThread = ({
     // Only a view opened on a conversation loads it. A new one already shows its answer
     // when its address changes.
     const [openedId] = useState(conversationId)
-    const conversation = useConversation(openedId)
+    const conversation = useConversation(openedId, viewKey)
     const stored = conversation.data ?? null
 
     if (openedId && !stored) {
