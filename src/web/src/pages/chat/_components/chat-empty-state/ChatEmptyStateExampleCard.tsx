@@ -1,4 +1,6 @@
 import { ArrowUpRight } from 'lucide-react'
+import { QUESTION_FIELD_ID } from '@/constants/element.constant'
+import { useFocusRescue } from '../../_hooks/useFocusRescue'
 
 type ChatEmptyStateExampleCardProps = {
     topic: string
@@ -11,11 +13,13 @@ const ChatEmptyStateExampleCard = ({
     question,
     onAsk,
 }: ChatEmptyStateExampleCardProps) => {
+    const rescueRef = useFocusRescue(QUESTION_FIELD_ID)
     const handleClick = () => onAsk(question)
 
     return (
         <li className="flex">
             <button
+                ref={rescueRef}
                 type="button"
                 onClick={handleClick}
                 className="group flex w-full flex-col gap-1 rounded-xl border border-line bg-surface p-3 text-left md:gap-2 md:p-4 shadow-sm transition hover:border-accent hover:shadow-md motion-safe:hover:-translate-y-0.5"

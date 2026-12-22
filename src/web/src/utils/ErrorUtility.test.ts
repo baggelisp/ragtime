@@ -15,6 +15,15 @@ describe('ErrorUtility', () => {
         )
     })
 
+    it('knows the codes of an unreachable model and a foreign request', () => {
+        expect(ErrorUtility.decideMessageKey('model_unavailable')).toBe(
+            'errors.modelUnavailable',
+        )
+        expect(ErrorUtility.decideMessageKey('cross_site_request')).toBe(
+            'errors.crossSiteRequest',
+        )
+    })
+
     it('has a text in both languages for every code', () => {
         const keys = [
             ...ERROR_MESSAGE_KEYS.values(),

@@ -1,26 +1,25 @@
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { QUESTION_FIELD_ID } from '@/constants/element.constant'
 import type { QuestionValues } from '@/schemas/question.schema'
 import { useQuestionForm } from '../../_hooks/useQuestionForm'
 import ChatQuestionFormAction from './ChatQuestionFormAction'
 import ChatQuestionFormError from './ChatQuestionFormError'
 
 type ChatQuestionFormProps = {
-    fieldId: string
     isStreaming: boolean
     onAsk: (question: string) => void
     onStop: () => void
 }
 
 const ChatQuestionForm = ({
-    fieldId,
     isStreaming,
     onAsk,
     onStop,
 }: ChatQuestionFormProps) => {
     const { t } = useTranslation()
     const { form, field } = useQuestionForm(t)
-    const errorId = `${fieldId}-error`
+    const errorId = `${QUESTION_FIELD_ID}-error`
     const errorMessage = form.formState.errors.question?.message ?? null
     const isInvalid = errorMessage !== null
 
@@ -52,11 +51,11 @@ const ChatQuestionForm = ({
             className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-line bg-paper px-4 py-3 md:px-8"
         >
             <div className="flex max-w-3xl items-end gap-2 rounded-2xl border border-field bg-surface p-2 shadow-sm focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40">
-                <label htmlFor={fieldId} className="sr-only">
+                <label htmlFor={QUESTION_FIELD_ID} className="sr-only">
                     {t('chat.questionLabel')}
                 </label>
                 <textarea
-                    id={fieldId}
+                    id={QUESTION_FIELD_ID}
                     rows={1}
                     placeholder={t('chat.questionPlaceholder')}
                     aria-invalid={isInvalid}
