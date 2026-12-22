@@ -5,25 +5,48 @@ using Ragtime.Api.Data.Entities;
 
 namespace Ragtime.Api.Documents;
 
-/// <summary>Seeds the samples, picks up unfinished documents and then ingests one document at a time.</summary>
+/// <summary>
+/// Seeds the samples, then ingests one document at a time. Unfinished documents are picked up at the start and every
+/// minute after it, so one whose ingestion could not be recorded is not stuck until the next start.
+/// </summary>
 internal sealed partial class IngestionWorker(
     IServiceScopeFactory scopeFactory,
     IngestionQueue queue,
     AiReadiness readiness,
     SampleSeedingSignal seeding,
+    TimeProvider timeProvider,
     ILogger<IngestionWorker> logger) : BackgroundService
 {
+    private static readonly TimeSpan RequeueInterval = TimeSpan.FromMinutes(1);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        using var requeueTimer = new PeriodicTimer(RequeueInterval, timeProvider);
+
         // Seeding needs no model, so the samples show up while the models are still downloading.
         await SeedSamplesAsync(stoppingToken);
         seeding.MarkCompleted();
-        await EnqueueUnfinishedAsync(stoppingToken);
-        await readiness.WaitAsync(stoppingToken);
 
-        await foreach (var documentId in queue.ReadAllAsync(stoppingToken))
+        await Task.WhenAll(RequeueAsync(requeueTimer, stoppingToken), ConsumeAsync(stoppingToken));
+    }
+
+    private async Task RequeueAsync(PeriodicTimer timer, CancellationToken cancellationToken)
+    {
+        do
         {
-            await IngestAsync(documentId, stoppingToken);
+            await EnqueueUnfinishedAsync(cancellationToken);
+        }
+        while (await timer.WaitForNextTickAsync(cancellationToken));
+    }
+
+    private async Task ConsumeAsync(CancellationToken cancellationToken)
+    {
+        await readiness.WaitAsync(cancellationToken);
+
+        await foreach (var documentId in queue.ReadAllAsync(cancellationToken))
+        {
+            await IngestAsync(documentId, cancellationToken);
+            queue.Complete(documentId);
         }
     }
 
@@ -84,7 +107,7 @@ internal sealed partial class IngestionWorker(
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            // It stays in processing and is tried again after the next start.
+            // It stays in processing and is queued again within a minute.
             LogIngestionFailed(exception, documentId);
         }
     }
