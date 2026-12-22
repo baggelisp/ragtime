@@ -153,6 +153,7 @@ internal sealed partial class AgentStream(
         var turn = new AgentTurn(request.Scope, model, options.Value.ToolTokenBudget);
         var tools = agentTools.Create(turn);
         var answer = new StringBuilder();
+        var citations = new CitationCorrector(turn.Passages.All);
         var rounds = 0;
         var agent = CreateAgent(turn, tools, round => rounds = round, step => send(ChatEvents.Tool(step)));
 
@@ -162,6 +163,14 @@ internal sealed partial class AgentStream(
             .. PromptBuilder.FromHistory(request.History),
             new(ChatRole.User, request.Scope.Text),
         ];
+
+        void Write(string text)
+        {
+            if (text.Length == 0) return;
+
+            answer.Append(text);
+            send(ChatEvents.Token(text));
+        }
 
         // Words written before a tool call, such as "let me search", are not an answer.
         var hasCalledSinceText = false;
@@ -176,16 +185,19 @@ internal sealed partial class AgentStream(
                 if (hasCalledSinceText && answer.Length > 0) text = "\n\n" + text;
 
                 hasCalledSinceText = false;
-                answer.Append(text);
-                send(ChatEvents.Token(text));
+                Write(citations.Push(text));
             }
 
             if (update.Contents.Any(content => content is FunctionCallContent or FunctionResultContent))
             {
+                // Nothing after the call can complete a number that was begun before it.
+                Write(citations.Finish());
                 hasCalledSinceText = true;
                 hasAnswer = false;
             }
         }
+
+        Write(citations.Finish());
 
         if (!hasAnswer)
         {

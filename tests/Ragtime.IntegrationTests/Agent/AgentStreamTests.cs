@@ -85,6 +85,25 @@ public sealed class AgentStreamTests(SqlServerFixture sqlServer) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task Corrects_a_number_that_points_at_another_passage_than_the_quoted_one()
+    {
+        var visitor = await CreateVisitorAsync(
+            "alpha one",
+            "The alpha law does apply to every provider in the union.");
+        _application.ChatClient.Script = Replies(
+            [Text("Searching [1"), Call(Search, ("query", "alpha one"))],
+            [Text("The alpha law does apply to every provider in the union [1].")]);
+
+        var events = await EventsAsync(visitor, "What?");
+
+        var answer = string.Concat(events
+            .Where(item => item.Name == "token")
+            .Select(item => item.Data.GetProperty("text").GetString()));
+        Assert.Equal("Searching [1\n\nThe alpha law does apply to every provider in the union [2].", answer);
+        Assert.Equal(2, Assert.Single(events, item => item.Name == "citation").Data.GetProperty("index").GetInt32());
+    }
+
+    [Fact]
     public async Task Refuses_a_model_without_tools_but_still_answers_in_answer_mode()
     {
         var visitor = await CreateVisitorAsync("A passage.");
