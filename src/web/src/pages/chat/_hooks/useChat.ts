@@ -2,9 +2,15 @@ import { useMutation } from '@tanstack/react-query'
 import { useEffect, useReducer, useRef } from 'react'
 import { ChatApi } from '@/api/ChatApi'
 import { ERROR_CODES } from '@/constants/errorCode.constant'
+import type { ChatEvent } from '@/schemas/chat.schema'
 import { ChatEventUtility } from '@/utils/ChatEventUtility'
 import { HttpUtility } from '@/utils/HttpUtility'
-import { chatReducer, INITIAL_CHAT_STATE, type Exchange } from './chat.reducer'
+import {
+    chatReducer,
+    INITIAL_CHAT_STATE,
+    type ChatAction,
+    type Exchange,
+} from './chat.reducer'
 
 type StreamVariables = { id: string; question: string; signal: AbortSignal }
 
@@ -19,31 +25,8 @@ export const useChat = () => {
         mutationFn: async ({ id, question, signal }: StreamVariables) => {
             for await (const sseEvent of ChatApi.ask({ question, signal })) {
                 const event = ChatEventUtility.decode(sseEvent)
-
-                switch (event?.type) {
-                    case 'token':
-                        dispatch({
-                            type: 'tokenReceived',
-                            id,
-                            text: event.text,
-                        })
-                        break
-                    case 'citation':
-                        dispatch({
-                            type: 'citationReceived',
-                            id,
-                            citation: event.citation,
-                        })
-                        break
-                    case 'done':
-                        dispatch({ type: 'completed', id })
-                        break
-                    case 'error':
-                        dispatch({ type: 'failed', id, code: event.code })
-                        break
-                    default:
-                        break
-                }
+                const action = decideAction({ event, id })
+                if (action) dispatch(action)
             }
             // Ignored after `done` or `error`: only a cut off stream is still open.
             dispatch({
@@ -96,5 +79,33 @@ export const useChat = () => {
         controllerRef.current?.abort()
     }
 
-    return { exchanges: state.exchanges, isStreaming, ask, retry, stop }
+    const latest =
+        state.exchanges.find((exchange) => exchange.id === state.latestId)
+        ?? null
+
+    return {
+        exchanges: state.exchanges,
+        latest,
+        isStreaming,
+        ask,
+        retry,
+        stop,
+    }
+}
+
+type DecideActionParams = { event: ChatEvent | null; id: string }
+
+const decideAction = ({ event, id }: DecideActionParams): ChatAction | null => {
+    switch (event?.type) {
+        case 'token':
+            return { type: 'tokenReceived', id, text: event.text }
+        case 'citation':
+            return { type: 'citationReceived', id, citation: event.citation }
+        case 'done':
+            return { type: 'completed', id }
+        case 'error':
+            return { type: 'failed', id, code: event.code }
+        default:
+            return null
+    }
 }

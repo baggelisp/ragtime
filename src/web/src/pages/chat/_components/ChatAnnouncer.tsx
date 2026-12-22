@@ -3,14 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { AnswerUtility } from '@/utils/AnswerUtility'
 import type { Exchange } from '../_hooks/chat.reducer'
 
-type ChatAnnouncerProps = { exchanges: Exchange[] }
+type ChatAnnouncerProps = { exchange: Exchange | null }
 
 type DecideAnnouncementParams = { exchange: Exchange | null; t: TFunction }
 
 /** Speaks once when an answer starts and once when it ends, never per token. */
-const ChatAnnouncer = ({ exchanges }: ChatAnnouncerProps) => {
+const ChatAnnouncer = ({ exchange }: ChatAnnouncerProps) => {
     const { t } = useTranslation()
-    const exchange = exchanges.at(-1) ?? null
     const announcement = decideAnnouncement({ exchange, t })
 
     return (
@@ -31,7 +30,7 @@ const decideAnnouncement = ({ exchange, t }: DecideAnnouncementParams) => {
         case 'stopped':
             return t('chat.announceStopped')
         default:
-            return ''
+            return null
     }
 }
 

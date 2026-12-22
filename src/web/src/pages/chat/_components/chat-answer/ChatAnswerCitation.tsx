@@ -3,14 +3,12 @@ import type { Citation } from '@/schemas/chat.schema'
 import type { SourceControls } from '../../_hooks/source-controls'
 
 type ChatAnswerCitationProps = {
-    citation: Citation | null
+    citation: Citation
     sources: SourceControls
 }
 
 const ChatAnswerCitation = ({ citation, sources }: ChatAnswerCitationProps) => {
     const { t } = useTranslation()
-
-    if (!citation) return null
 
     const label = t('answer.openSource', {
         index: citation.index,
@@ -32,8 +30,9 @@ const ChatAnswerCitation = ({ citation, sources }: ChatAnswerCitationProps) => {
             onMouseLeave={handleDeactivate}
             onFocus={handleActivate}
             onBlur={handleDeactivate}
-            // The pseudo element widens the tap target to 40px without moving the text.
-            className="relative mx-0.5 inline-flex h-5 min-w-5 -translate-y-1 items-center justify-center rounded bg-mark px-1 align-middle text-xs leading-none font-bold text-on-mark tabular-nums after:absolute after:-inset-2.5 data-[active=true]:bg-accent data-[active=true]:text-on-accent"
+            // The pseudo element widens the tap target without moving the text: 40px by touch,
+            // and no further than half the gap between chips for a mouse.
+            className="relative inline-flex h-5 min-w-5 -translate-y-1 items-center justify-center rounded bg-mark px-1 align-middle text-xs leading-none font-bold text-on-mark tabular-nums after:absolute after:-inset-2.5 pointer-fine:after:-inset-x-0.5 data-[active=true]:bg-accent data-[active=true]:text-on-accent"
         >
             {citation.index}
         </button>

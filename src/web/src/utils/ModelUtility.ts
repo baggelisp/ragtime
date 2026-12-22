@@ -3,7 +3,7 @@ import type { ModelResponse } from '@/schemas/model.schema'
 export class ModelUtility {
     static decideProviderName(
         provider: ModelResponse['provider'] | null,
-    ): string {
+    ): string | null {
         switch (provider) {
             case 'azureOpenAI':
                 return 'Azure OpenAI'
@@ -12,7 +12,7 @@ export class ModelUtility {
             case 'openAICompatible':
                 return 'OpenAI API'
             default:
-                return ''
+                return null
         }
     }
 }

@@ -41,7 +41,7 @@ const ChatExchange = ({
                     <ChatExchangeStatus exchange={exchange} />
                     <ChatExchangeAlert exchange={exchange} onRetry={onRetry} />
                 </div>
-                <ChatSources exchangeId={exchange.id} sources={sources} />
+                <ChatSources exchange={exchange} sources={sources} />
             </div>
         </li>
     )

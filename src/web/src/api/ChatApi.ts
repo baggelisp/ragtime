@@ -1,3 +1,5 @@
+import { ApiError } from '@/api/ApiError'
+import { ERROR_CODES } from '@/constants/errorCode.constant'
 import { HttpUtility } from '@/utils/HttpUtility'
 import { SseParser, type SseEvent } from '@/utils/SseParser'
 
@@ -15,6 +17,12 @@ export class ChatApi {
             signal,
         })
 
-        yield* SseParser.parse(response.body)
+        try {
+            yield* SseParser.parse(response.body)
+        } catch (error) {
+            if (signal.aborted) throw error
+
+            throw new ApiError(ERROR_CODES.streamInterrupted)
+        }
     }
 }

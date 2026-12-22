@@ -1,18 +1,24 @@
 import { useState, type ChangeEvent, type DragEvent } from 'react'
 
-export const useFileDrop = (onFiles: (files: File[]) => void) => {
+type UseFileDropParams = {
+    isDisabled: boolean
+    onFiles: (files: File[]) => void
+}
+
+export const useFileDrop = ({ isDisabled, onFiles }: UseFileDropParams) => {
     const [isDragging, setIsDragging] = useState(false)
 
     const handleDragOver = (event: DragEvent) => {
+        // Always: otherwise the browser would open the dropped file.
         event.preventDefault()
-        setIsDragging(true)
+        setIsDragging(!isDisabled)
     }
     const handleDragLeave = () => setIsDragging(false)
     const handleDrop = (event: DragEvent) => {
         event.preventDefault()
         setIsDragging(false)
         const files = Array.from(event.dataTransfer.files)
-        if (files.length > 0) onFiles(files)
+        if (!isDisabled && files.length > 0) onFiles(files)
     }
     const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(event.target.files ?? [])

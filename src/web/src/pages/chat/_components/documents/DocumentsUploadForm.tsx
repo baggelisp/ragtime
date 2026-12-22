@@ -13,8 +13,8 @@ const DocumentsUploadForm = ({
     onFiles,
 }: DocumentsUploadFormProps) => {
     const { t } = useTranslation()
-    const drop = useFileDrop(onFiles)
     const isUploading = uploadingCount > 0
+    const drop = useFileDrop({ isDisabled: isUploading, onFiles })
     const accept = ACCEPTED_EXTENSIONS.join(',')
     const title = decideTitle({
         isUploading,
@@ -25,10 +25,11 @@ const DocumentsUploadForm = ({
     return (
         <label
             data-dragging={drop.isDragging}
+            data-disabled={isUploading}
             onDragOver={drop.handleDragOver}
             onDragLeave={drop.handleDragLeave}
             onDrop={drop.handleDrop}
-            className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-field p-4 text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:bg-surface data-[dragging=true]:border-accent data-[dragging=true]:bg-highlight"
+            className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-field p-4 text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:bg-surface data-[dragging=true]:border-accent data-[dragging=true]:bg-highlight data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-60"
         >
             <Upload aria-hidden="true" className="size-5 text-accent" />
             <span className="text-sm font-semibold">{title}</span>
