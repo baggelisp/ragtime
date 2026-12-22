@@ -38,7 +38,7 @@ internal static class ConversationScenario
             {
                 SessionId = stored.SessionId,
                 Title = stored.Title,
-                CreatedAt = updatedAt,
+                CreatedAt = stored.CreatedAt ?? updatedAt,
                 UpdatedAt = updatedAt,
             };
             conversation.Messages.AddRange(Enumerable.Range(0, stored.Exchanges).Select(index => new Message

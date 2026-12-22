@@ -59,13 +59,16 @@ An MCP client has no visitor session, so the setting `Mcp:Scope` decides.
 | `AllDocuments` | The samples and every visitor's uploads |
 
 The Aspire AppHost sets `AllDocuments`, so that on your own machine you can search what you uploaded. Never use it where
-others can reach the app. The app refuses to start with `AllDocuments` when `RateLimits:TrustedProxies` is above 0.
-That check only knows about a proxy you have configured; it cannot tell whether the port is reachable from outside.
+others can reach the app. The app refuses to start with `AllDocuments` outside the Development environment or when
+`RateLimits:TrustedProxies` is above 0, and in that mode it only answers clients on this machine. A proxy or port
+forward on the same machine looks like such a client.
 
 ## Limits and safety
 
-- Every tool call counts against a limit of `RateLimits:QuestionsPerHour` per client address. It is a separate count
-  from the questions asked in the web app.
+- A search calls the embedding model, so it counts as a question: the same hourly and daily limits per client address
+  (`RateLimits:QuestionsPerHour`, `QuestionsPerDay`) as in the web app, one count for both, and the same daily total.
+- Every tool call, a search included, also counts against `RateLimits:McpToolCallsPerHour` per address, and every
+  request against `McpRequestsPerMinute`. A request body may have 64 KB at most.
 - A request with an `Origin` header is accepted only when the origin is this machine (`localhost`, `127.0.0.1`,
   `[::1]`). This stops web pages, also through DNS rebinding.
 - Document names and passage texts are untrusted: a document may contain text written to steer an assistant. Check what

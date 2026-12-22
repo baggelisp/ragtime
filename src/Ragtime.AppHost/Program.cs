@@ -15,6 +15,8 @@ var api = builder.AddDotnetProject("api", "../Ragtime.Api/Ragtime.Api.csproj")
     .WaitFor(database)
     .WithEnvironment("Documents__SamplesPath", Path.GetFullPath("../../samples", builder.AppHostDirectory))
     .WithEnvironment("Mcp__Scope", "AllDocuments")
+    // Only loopback names, so that a page which points its own name at this machine gets nothing (DNS rebinding).
+    .WithEnvironment("AllowedHosts", "localhost;*.localhost;127.0.0.1;[::1]")
     .WithHttpHealthCheck("/alive");
 
 await api.WithModelServerAsync();

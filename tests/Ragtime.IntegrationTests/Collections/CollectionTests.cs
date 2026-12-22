@@ -187,17 +187,43 @@ public sealed class CollectionTests(SqlServerFixture sqlServer) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Counts_new_collections_against_the_upload_limit()
+    public async Task Counts_new_collections_against_a_limit_of_their_own()
     {
-        await using var application = new RagtimeApplication(
-            sqlServer,
-            new Dictionary<string, string?> { ["RateLimits:UploadsPerHour"] = "1" });
+        await using var application = new RagtimeApplication(sqlServer, new Dictionary<string, string?>
+        {
+            ["RateLimits:CollectionsPerHour"] = "2",
+            ["RateLimits:UploadsPerHour"] = "1",
+        });
         using var visitor = application.CreateClient();
         await visitor.AddCollectionAsync("First");
+        await visitor.AddCollectionAsync("Second");
 
-        using var response = await visitor.CreateCollectionAsync("Second");
+        using var third = await visitor.CreateCollectionAsync("Third");
+        using var upload = await visitor.UploadAsync("own.txt", "Mine.");
 
-        await response.AssertProblemAsync(HttpStatusCode.TooManyRequests, "rate_limited");
+        await third.AssertProblemAsync(HttpStatusCode.TooManyRequests, "rate_limited");
+        Assert.Equal(HttpStatusCode.Accepted, upload.StatusCode);
+    }
+
+    // Unknown ids must not queue behind the visitor's uploads.
+    [Fact]
+    public async Task Answers_an_unknown_id_without_waiting_for_the_session_lock()
+    {
+        var (visitor, sessionId) = await ChatScenario.CreateVisitorAsync(_application);
+        await _application.QueryDatabaseAsync(async database =>
+        {
+            await using var transaction = await database.Database.BeginTransactionAsync();
+            var resource = $"documents:{sessionId:N}";
+            await database.Database.ExecuteSqlAsync(
+                $"EXEC sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive'");
+            var patience = TimeSpan.FromSeconds(5);
+
+            using var response = await visitor.DeleteCollectionAsync(Guid.NewGuid()).WaitAsync(patience);
+
+            await response.AssertProblemAsync(HttpStatusCode.NotFound, "collection_not_found");
+
+            return true;
+        });
     }
 
     [Fact]

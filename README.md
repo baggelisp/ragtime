@@ -132,9 +132,9 @@ fails alone.
 
 ## Built for a public demo
 
-- 20 questions and 20 uploads an hour per address, plus a daily total for everyone
+- Limits per address (20 questions an hour and 50 a day, 20 uploads an hour and a day) and a daily total for everyone
 - An output token cap on every completion, and a monthly budget alert in Azure
-- Uploads are visible only to their visitor and deleted after 24 hours
+- Uploads and conversations are visible only to their visitor and deleted 24 hours after they were created
 - Model output is rendered as text: no HTML, links or images
 - Requests from other websites are refused, so none can plant a document in your session
 - No stored cloud secrets: managed identity in Azure, OIDC from GitHub

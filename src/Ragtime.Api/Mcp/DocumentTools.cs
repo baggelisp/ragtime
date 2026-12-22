@@ -16,6 +16,7 @@ internal sealed class DocumentTools(
     RagtimeDbContext database,
     PassageSearch passageSearch,
     AiReadiness readiness,
+    ToolCallLimiter limiter,
     IOptions<McpOptions> options)
 {
     private const int QueryMaxLength = 1000;
@@ -35,6 +36,8 @@ internal sealed class DocumentTools(
         CancellationToken cancellationToken = default)
     {
         CheckSearchOrThrow(query, maxResults);
+        if (!limiter.IsQuestionAllowed()) throw new McpException(McpExtensions.LimitedMessage);
+
         var passageQuery = new PassageQuery(query, SessionId: null, maxResults)
         {
             IncludesEverySession = IncludesEverySession,

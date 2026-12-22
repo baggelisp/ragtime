@@ -6,4 +6,6 @@ internal sealed record StoredConversation(Guid SessionId, int Exchanges = 1)
     public string Title { get; init; } = "Stored";
 
     public DateTimeOffset? UpdatedAt { get; init; }
+
+    public DateTimeOffset? CreatedAt { get; init; }
 }

@@ -195,13 +195,17 @@ Check the current prices for your region.
 
 | Part | What to watch |
 |---|---|
-| Azure OpenAI | The app limits questions and uploads per address, not in total. The deployment capacities cap the rate of spending |
+| Azure OpenAI | The app limits questions and uploads per address and in total over a day (`RateLimits:QuestionsPerDayTotal`, `UploadsPerDayTotal`). The deployment capacities cap the rate of spending |
 | Azure SQL | 100,000 vCore-seconds and 32 GB a month free. At the 0.5 vCore minimum that is about 55 hours awake. When it is used up the database pauses until next month and the site stops working |
 | Container Apps | Nothing runs while nobody visits. The monthly free grant covers about 100 hours of one 0.5 vCPU replica |
 | Log Analytics | 0.2 GB a day at most (`logDailyCapGb`) |
 | Key Vault | Charged per operation, a negligible amount here |
 
 The budget only sends mail. It stops nothing.
+
+The deployment reads at most 200,000 characters of a document (`Documents__MaxExtractedCharacters` in
+`infra/modules/app.bicep`), less than the app's own default, to keep the database and the embedding bill small. A
+document with more text ends as failed.
 
 An uptime monitor or a steady crawler keeps the app and the database awake and uses up the free
 amounts. The first visit after a quiet period takes up to about a minute, while a replica starts

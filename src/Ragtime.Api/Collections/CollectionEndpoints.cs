@@ -16,9 +16,8 @@ public static class CollectionEndpoints
         var collections = routes.MapGroup("/api/collections").WithTags("Collections");
 
         collections.MapGet("/", ListCollectionsAsync);
-        // Creating a collection stores something for the visitor, so it shares the budget of uploads.
         collections.MapPost("/", CreateCollectionAsync)
-            .RequireRateLimiting(RateLimitPolicies.Uploads)
+            .RequireRateLimiting(RateLimitPolicies.Collections)
             .Accepts<CreateCollectionRequest>("application/json")
             .Produces<CollectionResponse>(StatusCodes.Status201Created);
         collections.MapDelete("/{id:guid}", DeleteCollectionAsync);

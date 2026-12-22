@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Ragtime.Api.Collections;
+using Ragtime.Api.Conversations;
 using Ragtime.Api.Data;
 using Ragtime.Api.Http;
 using Ragtime.Api.Sessions;
@@ -90,6 +91,7 @@ public static class DocumentsEndpoints
         await database.Documents
             .Where(candidate => candidate.Id == id && candidate.SessionId == sessionId)
             .ExecuteDeleteAsync(cancellationToken);
+        await CitationPreviews.DropDeletedAsync(database, sessionId, cancellationToken);
 
         return TypedResults.NoContent();
     }
