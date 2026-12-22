@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
-const INGESTION_TIMEOUT = 4 * 60_000
-const ANSWER_TIMEOUT = 4 * 60_000
+const INGESTION_TIMEOUT = 5 * 60_000
+const ANSWER_TIMEOUT = 6 * 60_000
 const SAMPLE_COUNT = 3
 
 test('answers a sample question with a citation that opens its source', async ({

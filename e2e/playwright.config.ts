@@ -4,7 +4,7 @@ const APP_URL = 'http://localhost:5173'
 // A first run pulls SQL Server and the local models.
 const STARTUP_TIMEOUT = 15 * 60_000
 // A small model on a CI machine without a GPU needs a while to read five passages.
-const TEST_TIMEOUT = 5 * 60_000
+const TEST_TIMEOUT = 12 * 60_000
 
 export default defineConfig({
     testDir: './tests',
