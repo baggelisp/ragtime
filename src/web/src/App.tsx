@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
+import { BrowserRouter } from 'react-router'
 import ChatPage from '@/pages/chat/ChatPage'
 
 const App = () => {
@@ -16,7 +17,9 @@ const App = () => {
 
     return (
         <QueryClientProvider client={queryClient}>
-            <ChatPage />
+            <BrowserRouter>
+                <ChatPage />
+            </BrowserRouter>
         </QueryClientProvider>
     )
 }

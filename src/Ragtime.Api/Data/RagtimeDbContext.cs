@@ -13,6 +13,10 @@ public sealed class RagtimeDbContext(DbContextOptions<RagtimeDbContext> options)
 
     public DbSet<Chunk> Chunks => Set<Chunk>();
 
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+
+    public DbSet<Message> Messages => Set<Message>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Document>(document =>
@@ -45,6 +49,25 @@ public sealed class RagtimeDbContext(DbContextOptions<RagtimeDbContext> options)
             chunk.HasOne(entity => entity.Document)
                 .WithMany(document => document.Chunks)
                 .HasForeignKey(entity => entity.DocumentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Conversation>(conversation =>
+        {
+            conversation.Property(entity => entity.Id).ValueGeneratedNever();
+            conversation.Property(entity => entity.Title).HasMaxLength(Conversation.TitleMaxLength);
+            conversation.HasIndex(entity => new { entity.SessionId, entity.UpdatedAt });
+            conversation.HasIndex(entity => entity.UpdatedAt);
+        });
+
+        modelBuilder.Entity<Message>(message =>
+        {
+            message.Property(entity => entity.Id).ValueGeneratedNever();
+            message.Property(entity => entity.Question).HasMaxLength(Message.QuestionMaxLength);
+            message.HasIndex(entity => new { entity.ConversationId, entity.Index }).IsUnique();
+            message.HasOne<Conversation>()
+                .WithMany(conversation => conversation.Messages)
+                .HasForeignKey(entity => entity.ConversationId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

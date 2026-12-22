@@ -25,4 +25,12 @@ public sealed class CitationParserTests
     [Fact]
     public void Keeps_the_valid_numbers_of_a_mixed_group() =>
         Assert.Equal([2], CitationParser.Parse("See [9, 2].", PassageCount));
+
+    [Theory]
+    [InlineData("It applies [1].", "It applies.")]
+    [InlineData("Both say so [1, 2][3] here.", "Both say so here.")]
+    [InlineData("Old numbers [12] go too.\n- [2] Item", "Old numbers go too.\n- Item")]
+    [InlineData("Keep [a] and 1.", "Keep [a] and 1.")]
+    public void Removes_the_citation_markers(string answer, string expected) =>
+        Assert.Equal(expected, CitationParser.Remove(answer));
 }

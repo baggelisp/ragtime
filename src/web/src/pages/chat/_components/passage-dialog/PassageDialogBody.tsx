@@ -1,8 +1,10 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { ERROR_CODES } from '@/constants/errorCode.constant'
 import type { Passage } from '@/schemas/document.schema'
 import { ErrorUtility } from '@/utils/ErrorUtility'
 import { HttpUtility } from '@/utils/HttpUtility'
+import PassageDialogRetry from './PassageDialogRetry'
 
 type PassageDialogBodyProps = { passage: UseQueryResult<Passage> }
 
@@ -17,19 +19,17 @@ const PassageDialogBody = ({ passage }: PassageDialogBodyProps) => {
 
     if (passage.isError) {
         const code = HttpUtility.decideErrorCode(passage.error)
+        const canRetry = code !== ERROR_CODES.passageNotFound
 
         return (
             <div role="alert" className="flex flex-col items-start gap-3">
                 <p className="text-danger">
                     {t(ErrorUtility.decideMessageKey(code))}
                 </p>
-                <button
-                    type="button"
-                    onClick={handleRetry}
-                    className="min-h-10 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent"
-                >
-                    {t('passage.retry')}
-                </button>
+                <PassageDialogRetry
+                    isVisible={canRetry}
+                    onRetry={handleRetry}
+                />
             </div>
         )
     }

@@ -17,14 +17,28 @@ public static class PromptBuilder
 
     private const string Instruction = "Answer from the sources and cite them as [number] after each claim.";
 
-    public static IReadOnlyList<ChatMessage> Build(string question, IReadOnlyList<Passage> passages)
+    // Keeps the prompt inside a small model's context window, however long the earlier answers were.
+    private const int PastAnswerMaxLength = 1000;
+
+    public static IReadOnlyList<ChatMessage> Build(
+        string question,
+        IReadOnlyList<Passage> passages,
+        IReadOnlyList<PastExchange>? history = null)
     {
         var sources = string.Concat(passages.Select(
             (passage, position) => $"[{position + 1}] {passage.DocumentName}\n{passage.Text}\n\n"));
 
+        // Earlier questions go without their passages, so their answers go without the numbers that pointed at them.
+        var earlier = (history ?? []).SelectMany(exchange => new ChatMessage[]
+        {
+            new(ChatRole.User, exchange.Question),
+            new(ChatRole.Assistant, TextCut.ToLength(CitationParser.Remove(exchange.Answer), PastAnswerMaxLength)),
+        });
+
         return
         [
             new ChatMessage(ChatRole.System, SystemPrompt),
+            .. earlier,
             new ChatMessage(ChatRole.User, $"Sources:\n\n{sources}Question: {question}\n\n{Instruction}"),
         ];
     }

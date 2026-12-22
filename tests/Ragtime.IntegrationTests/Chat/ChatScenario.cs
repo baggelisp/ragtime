@@ -15,9 +15,12 @@ internal static class ChatScenario
     private const string EventPrefix = "event: ";
     private const string DataPrefix = "data: ";
 
-    public static async Task<(HttpClient Client, Guid SessionId)> CreateVisitorAsync(RagtimeApplication application)
+    public static Task<(HttpClient Client, Guid SessionId)> CreateVisitorAsync(RagtimeApplication application) =>
+        CreateVisitorAsync(application.CreateClient);
+
+    public static async Task<(HttpClient Client, Guid SessionId)> CreateVisitorAsync(Func<HttpClient> createClient)
     {
-        var client = application.CreateClient();
+        var client = createClient();
         using var response = await client.GetAsync("/api/model", TestContext.Current.CancellationToken);
         var cookie = response.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith(SessionCookie));
 
@@ -48,8 +51,11 @@ internal static class ChatScenario
             return document.Id;
         });
 
-    public static Task<HttpResponseMessage> AskAsync(HttpClient client, string? question) =>
-        client.PostAsJsonAsync("/api/chat", new { question }, TestContext.Current.CancellationToken);
+    public static Task<HttpResponseMessage> AskAsync(
+        HttpClient client,
+        string? question,
+        Guid? conversationId = null) =>
+        client.PostAsJsonAsync("/api/chat", new { question, conversationId }, TestContext.Current.CancellationToken);
 
     public static async Task<IReadOnlyList<(string Name, JsonElement Data)>> ReadEventsAsync(
         HttpResponseMessage response)

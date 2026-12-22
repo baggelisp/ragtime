@@ -1,6 +1,6 @@
-type DocumentsAlertProps = { message: string | null }
+type InlineAlertProps = { message: string | null }
 
-const DocumentsAlert = ({ message }: DocumentsAlertProps) => {
+const InlineAlert = ({ message }: InlineAlertProps) => {
     if (!message) return null
 
     return (
@@ -13,4 +13,4 @@ const DocumentsAlert = ({ message }: DocumentsAlertProps) => {
     )
 }
 
-export default DocumentsAlert
+export default InlineAlert

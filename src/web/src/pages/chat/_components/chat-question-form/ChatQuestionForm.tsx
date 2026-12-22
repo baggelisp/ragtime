@@ -7,12 +7,14 @@ import ChatQuestionFormAction from './ChatQuestionFormAction'
 import ChatQuestionFormError from './ChatQuestionFormError'
 
 type ChatQuestionFormProps = {
+    isAutoFocused: boolean
     isStreaming: boolean
     onAsk: (question: string) => void
     onStop: () => void
 }
 
 const ChatQuestionForm = ({
+    isAutoFocused,
     isStreaming,
     onAsk,
     onStop,
@@ -57,6 +59,7 @@ const ChatQuestionForm = ({
                 <textarea
                     id={QUESTION_FIELD_ID}
                     rows={1}
+                    autoFocus={isAutoFocused}
                     placeholder={t('chat.questionPlaceholder')}
                     aria-invalid={isInvalid}
                     aria-describedby={errorId}
