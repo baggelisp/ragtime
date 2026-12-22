@@ -28,18 +28,21 @@ public static class PromptBuilder
         var sources = string.Concat(passages.Select(
             (passage, position) => $"[{position + 1}] {passage.DocumentName}\n{passage.Text}\n\n"));
 
-        // Earlier questions go without their passages, so their answers go without the numbers that pointed at them.
-        var earlier = (history ?? []).SelectMany(exchange => new ChatMessage[]
+        return
+        [
+            new ChatMessage(ChatRole.System, SystemPrompt),
+            .. FromHistory(history ?? []),
+            new ChatMessage(ChatRole.User, $"Sources:\n\n{sources}Question: {question}\n\n{Instruction}"),
+        ];
+    }
+
+    /// <summary>
+    /// Earlier questions go without their passages, so their answers go without the numbers that pointed at them.
+    /// </summary>
+    internal static IEnumerable<ChatMessage> FromHistory(IReadOnlyList<PastExchange> history) =>
+        history.SelectMany(exchange => new ChatMessage[]
         {
             new(ChatRole.User, exchange.Question),
             new(ChatRole.Assistant, TextCut.ToLength(CitationParser.Remove(exchange.Answer), PastAnswerMaxLength)),
         });
-
-        return
-        [
-            new ChatMessage(ChatRole.System, SystemPrompt),
-            .. earlier,
-            new ChatMessage(ChatRole.User, $"Sources:\n\n{sources}Question: {question}\n\n{Instruction}"),
-        ];
-    }
 }

@@ -53,6 +53,7 @@ public static class AiServiceCollectionExtensions
             Timeout = OllamaTimeout,
         }));
         services.AddHostedService<OllamaModelProvisioner>();
+        services.AddSingleton<IToolSupport, OllamaToolSupport>();
 
         services
             .AddChatClient(provider => (IChatClient)CreateOllamaClient(provider, settings => settings.ChatModel))
@@ -77,6 +78,7 @@ public static class AiServiceCollectionExtensions
     {
         services.AddSingleton(provider => CreateOpenAIClient(provider.GetRequiredService<AiSettings>()));
         services.AddHostedService<HostedModelReadiness>();
+        services.AddSingleton<IToolSupport, AssumedToolSupport>();
 
         services
             .AddChatClient(provider => provider.GetRequiredService<OpenAIClient>()

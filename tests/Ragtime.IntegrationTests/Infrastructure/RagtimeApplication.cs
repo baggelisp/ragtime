@@ -27,6 +27,8 @@ public sealed class RagtimeApplication(
 
     public FakeEmbeddingGenerator EmbeddingGenerator { get; } = new();
 
+    public FakeToolSupport ToolSupport { get; } = new();
+
     public FakeTimeProvider Time { get; } = new(DateTimeOffset.UtcNow);
 
     public async Task<TResult> QueryDatabaseAsync<TResult>(Func<RagtimeDbContext, Task<TResult>> query)
@@ -51,6 +53,7 @@ public sealed class RagtimeApplication(
             services.AddSingleton<IChatClient>(ChatClient);
             services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(EmbeddingGenerator);
             services.AddSingleton<TimeProvider>(Time);
+            services.AddSingleton<IToolSupport>(ToolSupport);
         });
     }
 

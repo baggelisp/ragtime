@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Ragtime.Api.Agent;
 using Ragtime.Api.Ai;
 using Ragtime.Api.Collections;
 using Ragtime.Api.Conversations;
@@ -13,11 +14,6 @@ public static class ChatEndpoints
     private const int QuestionMaxLength = 1000;
     private const int PassageCount = 5;
     private const int MaxCollectionIds = 20;
-    private const string QuestionMissingCode = "question_missing";
-    private const string QuestionTooLongCode = "question_too_long";
-    private const string NoDocumentsCode = "no_documents";
-    private const string ModelPreparingCode = "model_preparing";
-    private const string ModelUnavailableCode = "model_unavailable";
     private const int MaxBodyBytes = 16 * 1024;
 
     public static IEndpointRouteBuilder MapChatEndpoints(this IEndpointRouteBuilder routes)
@@ -37,6 +33,7 @@ public static class ChatEndpoints
         ConversationStore conversations,
         PassageSearch passageSearch,
         AnswerStream answerStream,
+        AgentStarter agent,
         CancellationToken cancellationToken)
     {
         var (request, bodyProblem) = await ReadRequestAsync(httpRequest, cancellationToken);
@@ -44,31 +41,18 @@ public static class ChatEndpoints
 
         var question = request?.Question?.Trim();
 
-        if (string.IsNullOrEmpty(question))
-        {
-            return ApiProblem.Create(StatusCodes.Status400BadRequest, QuestionMissingCode, "Ask a question.");
-        }
+        if (string.IsNullOrEmpty(question)) return ChatProblems.QuestionMissing();
 
-        if (question.Length > QuestionMaxLength)
-        {
-            return ApiProblem.Create(
-                StatusCodes.Status400BadRequest,
-                QuestionTooLongCode,
-                $"A question can have at most {QuestionMaxLength} characters.");
-        }
+        if (question.Length > QuestionMaxLength) return ChatProblems.QuestionTooLong(QuestionMaxLength);
+
+        if (request!.Mode is not (null or ChatModes.Answer or ChatModes.Agent)) return ChatProblems.ModeInvalid();
 
         if (request!.CollectionIds?.Length > MaxCollectionIds)
         {
             return CollectionProblems.TooManyChosen(MaxCollectionIds);
         }
 
-        if (!readiness.IsReady)
-        {
-            return ApiProblem.Create(
-                StatusCodes.Status503ServiceUnavailable,
-                ModelPreparingCode,
-                "The model is still being prepared.");
-        }
+        if (!readiness.IsReady) return ChatProblems.ModelPreparing();
 
         IReadOnlyList<PastExchange> history = [];
         if (request.ConversationId is { } conversationId)
@@ -79,6 +63,16 @@ public static class ChatEndpoints
             if (found.ExchangeCount >= ConversationLimits.MaxExchanges) return ConversationProblems.Full();
 
             history = found.Recent;
+        }
+
+        if (request.Mode == ChatModes.Agent)
+        {
+            var scope = new PassageQuery(question, session.Id, PassageCount) { CollectionIds = request.CollectionIds };
+
+            return await agent.StartAsync(
+                httpRequest.HttpContext,
+                new AgentRequest(scope, request.ConversationId, history),
+                cancellationToken);
         }
 
         // A follow-up like "and for whom?" only finds its passages together with the question before it.
@@ -93,25 +87,17 @@ public static class ChatEndpoints
         }
         catch (ModelUnavailableException)
         {
-            return ModelUnavailable();
+            return ChatProblems.ModelUnavailable();
         }
 
-        if (passages.Count == 0)
-        {
-            return ApiProblem.Create(StatusCodes.Status409Conflict, NoDocumentsCode, "No document is ready yet.");
-        }
+        if (passages.Count == 0) return ChatProblems.NoDocuments();
 
         var answer = await answerStream.StartAsync(
             new AnswerRequest(session.Id, request.ConversationId, question, history, passages),
             cancellationToken);
 
-        return answer is null ? ModelUnavailable() : TypedResults.ServerSentEvents(answer);
+        return answer is null ? ChatProblems.ModelUnavailable() : TypedResults.ServerSentEvents(answer);
     }
-
-    private static ProblemHttpResult ModelUnavailable() => ApiProblem.Create(
-        StatusCodes.Status502BadGateway,
-        ModelUnavailableCode,
-        "The model cannot be reached. Try again later.");
 
     /// <summary>
     /// Reads the body by hand, so that it is bounded and broken JSON has a code. An empty or unreadable body is a
@@ -129,10 +115,7 @@ public static class ChatEndpoints
 
         if (length > MaxBodyBytes)
         {
-            return (null, ApiProblem.Create(
-                StatusCodes.Status413PayloadTooLarge,
-                QuestionTooLongCode,
-                "The request is too large."));
+            return (null, ChatProblems.BodyTooLarge());
         }
 
         if (length == 0) return (null, null);

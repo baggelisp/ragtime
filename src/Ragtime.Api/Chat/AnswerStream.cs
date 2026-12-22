@@ -3,7 +3,6 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.Extensions.AI;
 using Ragtime.Api.Ai;
-using Ragtime.Api.Conversations;
 
 namespace Ragtime.Api.Chat;
 
@@ -14,13 +13,9 @@ namespace Ragtime.Api.Chat;
 public sealed partial class AnswerStream(
     IChatClient chatClient,
     AiSettings settings,
-    ConversationStore conversations,
+    AnswerCompletion completion,
     ILogger<AnswerStream> logger)
 {
-    private const string TokenEventName = "token";
-    private const string CitationEventName = "citation";
-    private const string DoneEventName = "done";
-    private const string ErrorEventName = "error";
     private const string FailedCode = "generation_failed";
 
     /// <summary>
@@ -80,7 +75,7 @@ public sealed partial class AnswerStream(
             if (token.Length > 0)
             {
                 answer.Append(token);
-                yield return new SseItem<object>(new TokenEvent(token), TokenEventName);
+                yield return ChatEvents.Token(token);
             }
 
             try
@@ -102,23 +97,21 @@ public sealed partial class AnswerStream(
 
         if (hasFailed)
         {
-            yield return new SseItem<object>(new ErrorEvent(FailedCode), ErrorEventName);
+            yield return ChatEvents.Error(FailedCode);
             yield break;
         }
 
-        var text = answer.ToString();
-        CitationEvent[] citations =
-        [
-            .. CitationParser.Parse(text, request.Passages.Count)
-                .Select(index => CreateCitation(index, request.Passages[index - 1])),
-        ];
-
-        // Stored before anything says the answer is complete, so that it can be read back right away.
-        Guid? conversationId;
+        IReadOnlyList<SseItem<object>> ending;
         try
         {
-            conversationId = await conversations.SaveOrNullAsync(
-                new FinishedExchange(request.SessionId, request.ConversationId, request.Question, text, citations),
+            ending = await completion.CompleteAsync(
+                new FinishedAnswer(
+                    request.SessionId,
+                    request.ConversationId,
+                    request.Question,
+                    answer.ToString(),
+                    request.Passages,
+                    usage),
                 cancellationToken);
         }
         catch (Exception) when (cancellationToken.IsCancellationRequested)
@@ -126,9 +119,7 @@ public sealed partial class AnswerStream(
             yield break;
         }
 
-        foreach (var citation in citations) yield return new SseItem<object>(citation, CitationEventName);
-
-        yield return new SseItem<object>(new DoneEvent(usage, conversationId), DoneEventName);
+        foreach (var item in ending) yield return item;
     }
 
     private static TokenUsage? DecideUsageOrNull(ChatResponseUpdate update)
@@ -137,9 +128,6 @@ public sealed partial class AnswerStream(
 
         return details is null ? null : new TokenUsage(details.InputTokenCount, details.OutputTokenCount);
     }
-
-    private static CitationEvent CreateCitation(int index, Passage passage) =>
-        new(index, passage.DocumentId, passage.DocumentName, passage.ChunkId, PassagePreview.Create(passage.Text));
 
     // The question is left out on purpose: what visitors ask does not belong in the logs.
     [LoggerMessage(LogLevel.Error, "The model failed while answering.")]

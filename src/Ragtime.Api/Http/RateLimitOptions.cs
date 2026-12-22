@@ -9,6 +9,12 @@ public sealed class RateLimitOptions
     [Range(1, int.MaxValue)]
     public int QuestionsPerHour { get; set; } = 20;
 
+    /// <summary>
+    /// Agent turns one client may start in an hour, on top of counting as questions. A turn makes many model calls.
+    /// </summary>
+    [Range(1, int.MaxValue)]
+    public int AgentTurnsPerHour { get; set; } = 5;
+
     [Range(1, int.MaxValue)]
     public int UploadsPerHour { get; set; } = 20;
 
