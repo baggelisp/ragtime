@@ -65,9 +65,8 @@ public static class AiServiceCollectionExtensions
                 (IEmbeddingGenerator<string, Embedding<float>>)CreateOllamaClient(
                     provider,
                     settings => settings.EmbeddingModel))
-            // Chunks are measured with another tokenizer than the model's. nomic-embed-text takes 2048 tokens and
-            // needs more than twice as many for Greek, so a full chunk can be too long. Then only its end is left
-            // out of the vector, and the next chunk repeats that end.
+            // Chunks are measured with another tokenizer than the model's. embeddinggemma takes 2048 tokens, so a
+            // full chunk in some languages can be too long. Then only its end is left out of the vector.
             .ConfigureOptions(options =>
                 (options.AdditionalProperties ??= [])[OllamaTruncateProperty] = true)
             .Use(generator => new PaddedEmbeddingGenerator(generator, Chunk.EmbeddingDimensions))

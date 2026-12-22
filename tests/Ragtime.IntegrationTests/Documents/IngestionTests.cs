@@ -35,7 +35,7 @@ public sealed class IngestionTests(SqlServerFixture sqlServer) : IAsyncLifetime
             .Include(entity => entity.Chunks)
             .Include(entity => entity.Content)
             .SingleAsync(entity => entity.Id == uploaded.Id));
-        Assert.Equal("nomic-embed-text", document.EmbeddingModel);
+        Assert.Equal("embeddinggemma", document.EmbeddingModel);
         Assert.Null(document.Content);
         var chunk = Assert.Single(document.Chunks);
         Assert.Equal(Text, chunk.Text);

@@ -108,9 +108,13 @@ describe('conversations', () => {
             expect(window.location.pathname).toBe('/conversations/c1'),
         )
         const history = await getHistory()
+        // The address changes just before the page renders again.
         expect(
-            within(history).getByRole('link', { name: /Title c1/ }),
-        ).toHaveAttribute('aria-current', 'page')
+            await within(history).findByRole('link', {
+                name: /Title c1/,
+                current: 'page',
+            }),
+        ).toBeVisible()
         expect(answer).toBeInTheDocument()
         expect(api.count('/api/conversations/c1')).toBe(0)
 
