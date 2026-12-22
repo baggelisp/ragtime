@@ -1,0 +1,21 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Ragtime.Api.Http;
+
+public sealed class RateLimitOptions
+{
+    public const string SectionName = "RateLimits";
+
+    [Range(1, int.MaxValue)]
+    public int QuestionsPerHour { get; set; } = 20;
+
+    [Range(1, int.MaxValue)]
+    public int UploadsPerHour { get; set; } = 20;
+
+    /// <summary>
+    /// Reverse proxies in front of the app. Only that many entries of X-Forwarded-For, counted from the right, are
+    /// trusted, because a visitor can forge the rest. Zero ignores the header.
+    /// </summary>
+    [Range(0, 5)]
+    public int TrustedProxies { get; set; }
+}

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ragtime.AppHost/Ragtime.AppHost.csproj" />
+    <Project Path="src/Ragtime.ServiceDefaults/Ragtime.ServiceDefaults.csproj" />
+    <Project Path="src/Ragtime.Api/Ragtime.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ragtime.UnitTests/Ragtime.UnitTests.csproj" />
+    <Project Path="tests/Ragtime.IntegrationTests/Ragtime.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
