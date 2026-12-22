@@ -10,12 +10,14 @@ internal sealed partial class IngestionWorker(
     IServiceScopeFactory scopeFactory,
     IngestionQueue queue,
     AiReadiness readiness,
+    SampleSeedingSignal seeding,
     ILogger<IngestionWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         // Seeding needs no model, so the samples show up while the models are still downloading.
         await SeedSamplesAsync(stoppingToken);
+        seeding.MarkCompleted();
         await EnqueueUnfinishedAsync(stoppingToken);
         await readiness.WaitAsync(stoppingToken);
 
