@@ -117,7 +117,8 @@
         "tooManyCollections": "You can have up to 5 collections. Delete one first.",
         "collectionNotFound": "This collection no longer exists.",
         "agentNotSupported": "The answering model cannot use Agent mode.",
-        "agentLimitReached": "The agent reached its limit before it could finish. Try a narrower question, or use Answer mode."
+        "agentLimitReached": "The agent reached its limit before it could finish. Try a narrower question, or use Answer mode.",
+        "agentRateLimited": "Agent mode has no turns left for now. Ask in Answer mode, or try Agent again later."
     },
     "failures": {
         "noTextFound": "No text found. A scanned PDF has only images.",
@@ -162,7 +163,7 @@
         "legend": "How to answer",
         "answer": "Answer",
         "agent": "Agent",
-        "agentHint": "Searches several times and can summarise whole documents. Slower."
+        "agentHint": "Agent mode searches several times and can summarise whole documents. Slower."
     },
     "steps": {
         "title": "Steps",
