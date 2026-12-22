@@ -13,6 +13,7 @@ var database = builder.AddSqlServer("sql")
 var api = builder.AddDotnetProject("api", "../Ragtime.Api/Ragtime.Api.csproj")
     .WithReference(database)
     .WaitFor(database)
+    .WithEnvironment("Documents__SamplesPath", Path.GetFullPath("../../samples", builder.AppHostDirectory))
     .WithHttpHealthCheck("/alive");
 
 await api.WithModelServerAsync();
