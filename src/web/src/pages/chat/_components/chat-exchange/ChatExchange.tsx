@@ -32,10 +32,11 @@ const ChatExchange = ({
         open: onOpenSource,
     }
 
+    // The latest follow-up fills the screen: its question can move to the top and its answer grows in view.
     return (
         <li
             ref={scrollRef}
-            className="flex scroll-mt-4 flex-col gap-4 motion-safe:animate-rise"
+            className="flex scroll-mt-4 flex-col gap-4 not-first:last:min-h-[calc(100dvh-11rem)] motion-safe:animate-rise"
         >
             <h2 className="max-w-3xl border-l-4 border-mark pl-4 font-serif text-2xl leading-snug font-bold text-balance whitespace-pre-line md:text-3xl">
                 {exchange.question}
