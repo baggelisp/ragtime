@@ -3,4 +3,95 @@
 
 @theme {
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-serif:
+        'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, ui-serif, serif;
+
+    /* Warm paper, ink green and an amber highlighter. */
+    --color-paper: #f6f1e6;
+    --color-surface: #fdfbf5;
+    --color-sunken: #eee7d6;
+    --color-ink: #1b231f;
+    --color-muted: #545f58;
+    --color-line: #dcd2bc;
+    --color-field: #8a836f;
+    --color-accent: #1e3a34;
+    --color-on-accent: #f8f4ea;
+    --color-mark: #f4c95d;
+    --color-on-mark: #2b2207;
+    --color-highlight: #fbe9bb;
+    --color-danger: #99291a;
+    --color-masthead: #1e3a34;
+    --color-on-masthead: #f8f4ea;
+
+    --animate-rise: rise 0.35s ease-out both;
+
+    @keyframes rise {
+        from {
+            opacity: 0;
+            transform: translateY(0.5rem);
+        }
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --color-paper: #0f1a17;
+        --color-surface: #172622;
+        --color-sunken: #0b1412;
+        --color-ink: #ece6d8;
+        --color-muted: #a6b3ab;
+        --color-line: #2c403a;
+        --color-field: #6b827a;
+        --color-accent: #a9d3c3;
+        --color-on-accent: #0f1a17;
+        --color-highlight: #3d3519;
+        --color-danger: #ffa593;
+        --color-masthead: #152c27;
+    }
+}
+
+@layer base {
+    :root {
+        color-scheme: light dark;
+    }
+
+    body {
+        background: var(--color-paper);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        overflow-wrap: break-word;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background: var(--color-mark);
+        color: var(--color-on-mark);
+    }
+
+    button:not(:disabled),
+    summary {
+        cursor: pointer;
+    }
+}
+
+/* While an answer streams, an amber caret follows its last line. */
+@utility answer-caret {
+    &[aria-busy='true'] > p:last-child > span:last-child::after,
+    &[aria-busy='true'] > :is(ol, ul):last-child > li:last-child > span::after {
+        content: '';
+        display: inline-block;
+        width: 0.5rem;
+        height: 1.25rem;
+        margin-left: 0.25rem;
+        vertical-align: text-bottom;
+        background: var(--color-mark);
+
+        @media (prefers-reduced-motion: no-preference) {
+            animation: var(--animate-pulse);
+        }
+    }
 }

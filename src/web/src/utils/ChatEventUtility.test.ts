@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import { ChatEventUtility } from '@/utils/ChatEventUtility'
+
+describe('ChatEventUtility.decode', () => {
+    it('returns null for null, empty data, bad JSON and unknown events', () => {
+        expect(ChatEventUtility.decode(null)).toBeNull()
+        expect(ChatEventUtility.decode({ event: 'token', data: '' })).toBeNull()
+        expect(
+            ChatEventUtility.decode({ event: 'token', data: '{' }),
+        ).toBeNull()
+        expect(
+            ChatEventUtility.decode({ event: 'token', data: '{"text":1}' }),
+        ).toBeNull()
+        expect(ChatEventUtility.decode({ event: 'x', data: '{}' })).toBeNull()
+    })
+
+    it('decodes each event of the contract', () => {
+        const citation = {
+            index: 1,
+            documentId: 'd',
+            documentName: 'n',
+            chunkId: 'c',
+            preview: 'p',
+        }
+
+        expect(
+            ChatEventUtility.decode({ event: 'token', data: '{"text":"a"}' }),
+        ).toEqual({ type: 'token', text: 'a' })
+        expect(
+            ChatEventUtility.decode({
+                event: 'citation',
+                data: JSON.stringify(citation),
+            }),
+        ).toEqual({ type: 'citation', citation })
+        expect(
+            ChatEventUtility.decode({
+                event: 'done',
+                data: '{"usage":{"promptTokens":0,"completionTokens":null}}',
+            }),
+        ).toEqual({ type: 'done' })
+        expect(
+            ChatEventUtility.decode({
+                event: 'error',
+                data: '{"code":"generation_failed"}',
+            }),
+        ).toEqual({ type: 'error', code: 'generation_failed' })
+    })
+})

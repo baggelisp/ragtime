@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest'
+import {
+    ERROR_MESSAGE_KEYS,
+    FAILURE_MESSAGE_KEYS,
+} from '@/constants/errorCode.constant'
+import i18n from '@/i18n'
+import { ErrorUtility } from '@/utils/ErrorUtility'
+
+describe('ErrorUtility', () => {
+    it('falls back for null, empty and unknown codes', () => {
+        expect(ErrorUtility.decideMessageKey(null)).toBe('errors.unknown')
+        expect(ErrorUtility.decideMessageKey('')).toBe('errors.unknown')
+        expect(ErrorUtility.decideFailureKey('x')).toBe(
+            'failures.ingestionFailed',
+        )
+    })
+
+    it('has a text in both languages for every code', () => {
+        const keys = [
+            ...ERROR_MESSAGE_KEYS.values(),
+            ...FAILURE_MESSAGE_KEYS.values(),
+            'errors.unknown',
+        ]
+
+        for (const lng of ['en', 'el']) {
+            const missing = keys.filter((key) => !i18n.exists(key, { lng }))
+
+            expect(missing).toEqual([])
+        }
+    })
+})
