@@ -9,7 +9,8 @@ public sealed record DocumentResponse(
     DocumentStatus Status,
     string? FailureCode,
     DateTimeOffset CreatedAt,
-    bool IsSample)
+    bool IsSample,
+    Guid CollectionId)
 {
     internal static Expression<Func<Document, DocumentResponse>> Projection { get; } = document =>
         new DocumentResponse(
@@ -18,5 +19,6 @@ public sealed record DocumentResponse(
             document.Status,
             document.FailureCode,
             document.CreatedAt,
-            document.SessionId == null);
+            document.SessionId == null,
+            document.CollectionId);
 }

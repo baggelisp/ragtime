@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Ragtime.Api.Collections;
 using Ragtime.Api.Data;
 using Ragtime.Api.Http;
 using Ragtime.Api.Sessions;
@@ -49,10 +50,21 @@ public static class DocumentsEndpoints
         IVisitorSession session,
         CancellationToken cancellationToken)
     {
-        var (file, formProblem) = await UploadForm.ReadFileAsync(request, options.Value, cancellationToken);
+        var (file, requestedCollection, formProblem) =
+            await UploadForm.ReadFileAsync(request, options.Value, cancellationToken);
         if (file is null) return formProblem!;
 
-        var (document, uploadProblem) = await uploader.UploadAsync(file, session.Id, cancellationToken);
+        Guid? collectionId = null;
+        if (requestedCollection is not null)
+        {
+            // Something that is not an id names no collection either.
+            if (!Guid.TryParse(requestedCollection, out var parsed)) return CollectionProblems.NotFound();
+
+            collectionId = parsed;
+        }
+
+        var (document, uploadProblem) =
+            await uploader.UploadAsync(file, session.Id, collectionId, cancellationToken);
 
         return document is null ? uploadProblem! : TypedResults.Accepted((string?)null, document);
     }

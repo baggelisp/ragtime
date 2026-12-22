@@ -29,6 +29,8 @@ public sealed class Document
     /// <summary>The visitor who uploaded the document, or null for a preloaded sample.</summary>
     public Guid? SessionId { get; init; }
 
+    public Guid CollectionId { get; set; }
+
     public DocumentContent? Content { get; set; }
 
     public List<Chunk> Chunks { get; init; } = [];

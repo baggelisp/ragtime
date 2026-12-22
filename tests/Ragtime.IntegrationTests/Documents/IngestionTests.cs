@@ -165,18 +165,20 @@ public sealed class IngestionTests(SqlServerFixture sqlServer) : IAsyncLifetime
     {
         using var firstVisitor = _application.CreateClient();
         var id = Guid.CreateVersion7();
-        await _application.QueryDatabaseAsync(database =>
+        await _application.QueryDatabaseAsync(async database =>
         {
+            var sessionId = Guid.NewGuid();
             database.Documents.Add(new Document
             {
+                CollectionId = await TestCollections.EnsureAsync(database, sessionId),
                 Id = id,
                 Name = "interrupted.txt",
-                SessionId = Guid.NewGuid(),
+                SessionId = sessionId,
                 CreatedAt = _application.Time.GetUtcNow(),
                 Content = new DocumentContent { DocumentId = id, Bytes = "Cats purr."u8.ToArray() },
             });
 
-            return database.SaveChangesAsync();
+            return await database.SaveChangesAsync();
         });
 
         await using var restarted = await _application.RestartAsync(sqlServer);

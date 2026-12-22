@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Ragtime.Api.Ai;
+using Ragtime.Api.Collections;
 using Ragtime.Api.Conversations;
 using Ragtime.Api.Http;
 using Ragtime.Api.Sessions;
@@ -11,6 +12,7 @@ public static class ChatEndpoints
 {
     private const int QuestionMaxLength = 1000;
     private const int PassageCount = 5;
+    private const int MaxCollectionIds = 20;
     private const string QuestionMissingCode = "question_missing";
     private const string QuestionTooLongCode = "question_too_long";
     private const string NoDocumentsCode = "no_documents";
@@ -55,6 +57,11 @@ public static class ChatEndpoints
                 $"A question can have at most {QuestionMaxLength} characters.");
         }
 
+        if (request!.CollectionIds?.Length > MaxCollectionIds)
+        {
+            return CollectionProblems.TooManyChosen(MaxCollectionIds);
+        }
+
         if (!readiness.IsReady)
         {
             return ApiProblem.Create(
@@ -64,7 +71,7 @@ public static class ChatEndpoints
         }
 
         IReadOnlyList<PastExchange> history = [];
-        if (request!.ConversationId is { } conversationId)
+        if (request.ConversationId is { } conversationId)
         {
             var found = await conversations.FindHistoryOrNullAsync(conversationId, session.Id, cancellationToken);
             if (found is null) return ConversationProblems.NotFound();
@@ -81,7 +88,7 @@ public static class ChatEndpoints
         try
         {
             passages = await passageSearch.FindAsync(
-                new PassageQuery(searchText, session.Id, PassageCount),
+                new PassageQuery(searchText, session.Id, PassageCount) { CollectionIds = request.CollectionIds },
                 cancellationToken);
         }
         catch (ModelUnavailableException)
