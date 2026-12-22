@@ -42,6 +42,7 @@ internal sealed class SampleSeeder(
 
             sample.Status = DocumentStatus.Processing;
             sample.FailureCode = null;
+            sample.IngestionAttempts = 0;
             sample.Content ??= new DocumentContent
             {
                 DocumentId = sample.Id,
@@ -52,10 +53,16 @@ internal sealed class SampleSeeder(
         await database.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Vectors of another model cannot be searched. A sample still processing may have lost its file.</summary>
-    private bool IsOutdated(Document sample) => sample.Status == DocumentStatus.Processing
-        ? sample.Content is null
-        : sample.EmbeddingModel != aiSettings.EmbeddingModel;
+    /// <summary>
+    /// A failed sample gets another try, and vectors of another model cannot be searched. A sample still processing
+    /// needs nothing unless it has lost its file.
+    /// </summary>
+    private bool IsOutdated(Document sample) => sample.Status switch
+    {
+        DocumentStatus.Processing => sample.Content is null,
+        DocumentStatus.Failed => true,
+        _ => sample.EmbeddingModel != aiSettings.EmbeddingModel,
+    };
 
     /// <summary>The supported files by document name.</summary>
     private Dictionary<string, string> FindSampleFiles()

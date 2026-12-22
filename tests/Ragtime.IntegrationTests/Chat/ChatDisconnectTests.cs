@@ -28,8 +28,9 @@ public sealed class ChatDisconnectTests(SqlServerFixture sqlServer) : IAsyncLife
             services.AddSingleton<IChatClient>(model);
             services.AddSingleton<ILoggerProvider>(errors);
         }));
-        await ChatScenario.StoreDocumentAsync(_application, new StoredDocument("sample.pdf", null, "A sample."));
+        // The host has to be running first: it would otherwise remove the sample while it starts.
         using var visitor = endless.CreateClient();
+        await ChatScenario.StoreDocumentAsync(_application, new StoredDocument("sample.pdf", null, "A sample."));
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/chat")
         {
             Content = JsonContent.Create(new { question = "A sample?" }),

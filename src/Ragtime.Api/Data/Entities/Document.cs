@@ -18,6 +18,12 @@ public sealed class Document
     /// <summary>The model that embedded the chunks. Vectors of different models are not comparable.</summary>
     public string? EmbeddingModel { get; set; }
 
+    /// <summary>
+    /// How often ingestion has started. Counted before the work, so that a document which takes the app down with it
+    /// is not tried forever.
+    /// </summary>
+    public int IngestionAttempts { get; set; }
+
     public required DateTimeOffset CreatedAt { get; init; }
 
     /// <summary>The visitor who uploaded the document, or null for a preloaded sample.</summary>

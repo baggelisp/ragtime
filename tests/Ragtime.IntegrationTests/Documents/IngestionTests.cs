@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Ragtime.Api.Ai;
 using Ragtime.Api.Data.Entities;
 using Ragtime.IntegrationTests.Infrastructure;
+using Ragtime.UnitTests.Documents;
 using UglyToad.PdfPig.Core;
 using UglyToad.PdfPig.Fonts.Standard14Fonts;
 using UglyToad.PdfPig.Writer;
@@ -72,6 +73,19 @@ public sealed class IngestionTests(SqlServerFixture sqlServer) : IAsyncLifetime
 
         Assert.Equal(failureCode, document.FailureCode);
         Assert.False(await _application.QueryDatabaseAsync(database => database.DocumentContents.AnyAsync()));
+    }
+
+    [Fact]
+    public async Task Survives_a_pdf_bomb_and_goes_on()
+    {
+        using var visitor = _application.CreateClient();
+
+        using var response = await visitor.UploadAsync("bomb.pdf", PdfBomb.Create());
+        var bomb = await visitor.WaitForDocumentAsync("bomb.pdf", "failed");
+        await visitor.UploadDocumentAsync("next.txt", Text);
+        await visitor.WaitForDocumentAsync("next.txt");
+
+        Assert.Equal("document_too_long", bomb.FailureCode);
     }
 
     [Fact]

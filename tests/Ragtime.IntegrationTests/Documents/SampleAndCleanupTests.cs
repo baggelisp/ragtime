@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Ragtime.Api.Data.Entities;
 using Ragtime.IntegrationTests.Infrastructure;
 
 namespace Ragtime.IntegrationTests.Documents;
@@ -42,6 +43,27 @@ public sealed class SampleAndCleanupTests(SqlServerFixture sqlServer) : IAsyncLi
         Assert.Equal(kept.Id, remaining.Id);
         Assert.Equal("ready", remaining.Status);
         Assert.Equal(1, await application.QueryDatabaseAsync(database => database.Chunks.CountAsync()));
+    }
+
+    [Fact]
+    public async Task Tries_a_failed_sample_again_at_the_next_start()
+    {
+        await WriteSampleAsync("sample.txt", "Cats purr.");
+        await using var application = CreateApplication();
+        using var visitor = application.CreateClient();
+        await visitor.WaitForDocumentAsync("sample.txt");
+        // Failed with the current model, as after a change of model and back again.
+        await application.QueryDatabaseAsync(database => database.Documents.ExecuteUpdateAsync(setters => setters
+            .SetProperty(document => document.Status, DocumentStatus.Failed)
+            .SetProperty(document => document.FailureCode, "ingestion_failed")
+            .SetProperty(document => document.IngestionAttempts, 3)));
+
+        await using var restarted = await application.RestartAsync(
+            sqlServer,
+            ("Documents:SamplesPath", _samples.FullName));
+        using var secondVisitor = restarted.CreateClient();
+
+        await secondVisitor.WaitForDocumentAsync("sample.txt");
     }
 
     [Fact]
