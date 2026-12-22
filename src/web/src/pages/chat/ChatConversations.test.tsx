@@ -87,7 +87,7 @@ describe('conversations', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument()
         expect(window.location.pathname).toBe('/')
         expect(api.requests.at(-1)?.body).toBe(
-            '{"question":"And then?","conversationId":null}',
+            '{"question":"And then?","conversationId":null,"collectionIds":null}',
         )
     })
 
