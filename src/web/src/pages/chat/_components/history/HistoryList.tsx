@@ -16,7 +16,7 @@ const HistoryList = ({
 }: HistoryListProps) => {
     return (
         // Its own scroll keeps the documents within reach under a long history.
-        <ul className="flex max-h-[min(18rem,35dvh)] flex-col gap-1 overflow-y-auto">
+        <ul className="flex max-h-[min(18rem,35dvh)] flex-col gap-0.5 overflow-y-auto">
             {conversations.map((conversation) => (
                 <HistoryCard
                     key={conversation.id}

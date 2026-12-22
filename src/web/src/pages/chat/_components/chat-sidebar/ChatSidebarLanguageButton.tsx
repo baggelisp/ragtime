@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next'
 import type { Language } from '@/constants/language.constant'
 import { LanguageUtility } from '@/utils/LanguageUtility'
 
-type ChatHeaderLanguageButtonProps = { language: Language }
+type ChatSidebarLanguageButtonProps = { language: Language }
 
 type DecideNameParams = { language: Language; t: TFunction }
 
-const ChatHeaderLanguageButton = ({
+const ChatSidebarLanguageButton = ({
     language,
-}: ChatHeaderLanguageButtonProps) => {
+}: ChatSidebarLanguageButtonProps) => {
     const { t, i18n } = useTranslation()
     const name = decideName({ language, t })
     const shortName = decideShortName(language)
@@ -27,7 +27,7 @@ const ChatHeaderLanguageButton = ({
             aria-label={name}
             aria-pressed={isSelected}
             onClick={handleClick}
-            className="min-h-10 min-w-11 rounded-full px-3 text-xs font-semibold aria-pressed:bg-on-masthead aria-pressed:text-masthead"
+            className="min-h-10 min-w-10 rounded-md px-2 text-xs font-medium text-muted hover:text-ink aria-pressed:bg-raised aria-pressed:text-ink aria-pressed:shadow-sm"
         >
             {shortName}
         </button>
@@ -53,4 +53,4 @@ const decideShortName = (language: Language) => {
     }
 }
 
-export default ChatHeaderLanguageButton
+export default ChatSidebarLanguageButton

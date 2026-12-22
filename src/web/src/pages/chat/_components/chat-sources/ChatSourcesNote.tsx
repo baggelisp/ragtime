@@ -7,11 +7,7 @@ const ChatSourcesNote = ({ isVisible }: ChatSourcesNoteProps) => {
 
     if (!isVisible) return null
 
-    return (
-        <p className="border-t border-line pt-4 text-sm text-muted xl:border-t-0 xl:border-l-2 xl:pt-0 xl:pl-4">
-            {t('sources.none')}
-        </p>
-    )
+    return <p className="text-sm text-muted">{t('sources.none')}</p>
 }
 
 export default ChatSourcesNote

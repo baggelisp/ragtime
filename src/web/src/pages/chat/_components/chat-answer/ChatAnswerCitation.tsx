@@ -32,7 +32,7 @@ const ChatAnswerCitation = ({ citation, sources }: ChatAnswerCitationProps) => {
             onBlur={handleDeactivate}
             // The pseudo element widens the tap target without moving the text: 40px by touch,
             // and no further than half the gap between chips for a mouse.
-            className="relative inline-flex h-5 min-w-5 -translate-y-1 items-center justify-center rounded bg-mark px-1 align-middle text-xs leading-none font-bold text-on-mark tabular-nums after:absolute after:-inset-2.5 pointer-fine:after:-inset-x-0.5 data-[active=true]:bg-accent data-[active=true]:text-on-accent"
+            className="relative inline-flex h-5 min-w-5 -translate-y-1 items-center justify-center rounded bg-mark px-1 align-middle text-xs leading-none font-semibold text-on-mark tabular-nums after:absolute after:-inset-2.5 pointer-fine:after:-inset-x-0.5 data-[active=true]:bg-accent data-[active=true]:text-on-accent"
         >
             {citation.index}
         </button>

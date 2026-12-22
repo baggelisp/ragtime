@@ -14,7 +14,7 @@ const PassageDialogRetry = ({
         <button
             type="button"
             onClick={onRetry}
-            className="min-h-10 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent"
+            className="min-h-10 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent"
         >
             {t('common.retry')}
         </button>

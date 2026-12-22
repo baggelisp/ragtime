@@ -82,12 +82,12 @@ const DocumentsSection = ({ selection }: DocumentsSectionProps) => {
     return (
         <section
             aria-labelledby={DOCUMENTS_HEADING_ID}
-            className="flex flex-col gap-4"
+            className="flex shrink-0 flex-col gap-3"
         >
             <h2
                 id={DOCUMENTS_HEADING_ID}
                 tabIndex={-1}
-                className="text-xs font-semibold tracking-widest text-muted uppercase"
+                className="px-2 text-xs font-medium text-muted"
             >
                 {t('documents.title')}
             </h2>
@@ -114,7 +114,7 @@ const DocumentsSection = ({ selection }: DocumentsSectionProps) => {
             />
             <DocumentsRejectionList rejections={rejections} />
             <CollectionsForm />
-            <p className="text-xs text-muted">{t('documents.privacy')}</p>
+            <p className="px-2 text-xs text-muted">{t('documents.privacy')}</p>
             <DeleteDialog
                 title={t('collections.deleteTitle')}
                 body={collectionBody}

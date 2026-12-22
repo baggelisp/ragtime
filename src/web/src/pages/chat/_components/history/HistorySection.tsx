@@ -1,8 +1,7 @@
 import type { TFunction } from 'i18next'
-import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
-import { ASK_STATE, NEW_CONVERSATION_PATH } from '@/constants/route.constant'
+import { useNavigate } from 'react-router'
+import { NEW_CONVERSATION_PATH } from '@/constants/route.constant'
 import type { ConversationSummary } from '@/schemas/conversation.schema'
 import { ErrorUtility } from '@/utils/ErrorUtility'
 import { HttpUtility } from '@/utils/HttpUtility'
@@ -52,24 +51,13 @@ const HistorySection = ({ conversationId, onSelect }: HistorySectionProps) => {
     if (conversations.data.length === 0) return null
 
     return (
-        <nav aria-labelledby={HEADING_ID} className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-                <h2
-                    id={HEADING_ID}
-                    className="text-xs font-semibold tracking-widest text-muted uppercase"
-                >
-                    {t('history.title')}
-                </h2>
-                <Link
-                    to={NEW_CONVERSATION_PATH}
-                    state={ASK_STATE}
-                    onClick={onSelect}
-                    className="flex min-h-10 items-center gap-1.5 rounded-full border border-accent px-3 text-sm font-semibold hover:bg-surface"
-                >
-                    <Plus aria-hidden="true" className="size-4" />
-                    {t('history.newQuestion')}
-                </Link>
-            </div>
+        <nav
+            aria-labelledby={HEADING_ID}
+            className="flex shrink-0 flex-col gap-1.5"
+        >
+            <h2 id={HEADING_ID} className="px-2 text-xs font-medium text-muted">
+                {t('history.title')}
+            </h2>
             <InlineAlert message={deleteMessage} />
             <HistoryList
                 conversations={conversations.data}

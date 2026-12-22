@@ -52,6 +52,23 @@ describe('ChatPage', () => {
         vi.unstubAllGlobals()
     })
 
+    it('offers a new question before there is any history', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn((url: string) => Promise.resolve(respond(url))),
+        )
+        render(<App />)
+
+        const sidebar = screen.getByRole('complementary')
+        expect(
+            within(sidebar).getByRole('link', { name: 'New question' }),
+        ).toBeVisible()
+        expect(
+            await screen.findByRole('button', { name: /How large can/ }),
+        ).toBeEnabled()
+        expect(screen.queryByRole('navigation')).toBeNull()
+    })
+
     it('streams an answer and opens the passage behind a citation', async () => {
         const fetchMock =
             vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()

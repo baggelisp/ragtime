@@ -1,7 +1,6 @@
 {
     "app": {
         "name": "ragtime",
-        "tagline": "Chat with your documents",
         "documentTitle": "ragtime: chat with your documents",
         "skipToChat": "Skip to the question box"
     },
@@ -32,14 +31,9 @@
         "deleteBody": "{{name}} will be removed and can no longer be searched."
     },
     "empty": {
-        "kicker": "Try it on the EU AI Act, already loaded",
-        "titleStart": "Ask the document.",
-        "titleMark": "Check the source.",
-        "lead": "Every answer points to the exact passages it came from. Open a number and read the original yourself.",
-        "examples": "Example questions",
-        "stepAsk": "Ask in your own words",
-        "stepRead": "Read the answer as it is written",
-        "stepCheck": "Open a numbered source to check it"
+        "title": "Ask the document. Check the source.",
+        "lead": "Every answer links to the passages it came from. Try it on the EU AI Act, already loaded.",
+        "examples": "Example questions"
     },
     "examples": {
         "prohibited": {

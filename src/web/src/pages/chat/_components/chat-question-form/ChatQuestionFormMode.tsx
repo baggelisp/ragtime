@@ -10,8 +10,8 @@ const ChatQuestionFormMode = ({ modeControl }: ChatQuestionFormModeProps) => {
     const hintId = `${QUESTION_FIELD_ID}-mode-hint`
 
     return (
-        <div className="flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-1">
-            <fieldset className="flex rounded-full border border-field bg-surface p-0.5">
+        <div className="contents">
+            <fieldset className="flex rounded-lg bg-soft p-0.5">
                 <legend className="sr-only">{t('mode.legend')}</legend>
                 <ChatQuestionFormModeOption
                     mode="answer"
@@ -29,7 +29,7 @@ const ChatQuestionFormMode = ({ modeControl }: ChatQuestionFormModeProps) => {
             {/* Always in sight, so choosing a mode moves nothing. */}
             <p
                 id={hintId}
-                className="min-w-0 flex-1 basis-52 text-xs text-muted"
+                className="order-last basis-full px-1 text-xs text-muted md:order-none md:min-w-0 md:flex-1 md:basis-0 md:px-0"
             >
                 {t('mode.agentHint')}
             </p>

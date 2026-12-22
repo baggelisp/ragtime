@@ -39,7 +39,7 @@ const ChatThreadStatus = ({ conversation }: ChatThreadStatusProps) => {
             <Link
                 to={NEW_CONVERSATION_PATH}
                 state={ASK_STATE}
-                className="flex min-h-10 items-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent"
+                className="flex min-h-10 items-center rounded-lg bg-accent px-5 text-sm font-medium text-on-accent"
             >
                 {t('history.newQuestion')}
             </Link>

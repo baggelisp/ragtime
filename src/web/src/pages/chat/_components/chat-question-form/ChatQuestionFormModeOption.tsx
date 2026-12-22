@@ -19,7 +19,7 @@ const ChatQuestionFormModeOption = ({
     const handleChange = () => modeControl.change(mode)
 
     return (
-        <label className="relative flex min-h-10 cursor-pointer items-center rounded-full px-4 text-sm font-semibold text-muted hover:text-ink has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+        <label className="relative flex min-h-10 cursor-pointer items-center rounded-md px-3 text-sm font-medium text-muted hover:text-ink has-checked:bg-raised has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
             <input
                 type="radio"
                 name="chat-mode"
@@ -27,7 +27,7 @@ const ChatQuestionFormModeOption = ({
                 checked={modeControl.mode === mode}
                 onChange={handleChange}
                 aria-describedby={description}
-                className="absolute inset-0 cursor-pointer appearance-none rounded-full"
+                className="absolute inset-0 cursor-pointer appearance-none rounded-md"
             />
             <span>{label}</span>
         </label>

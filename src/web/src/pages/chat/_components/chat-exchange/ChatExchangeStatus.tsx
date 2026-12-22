@@ -18,7 +18,7 @@ const ChatExchangeStatus = ({ exchange }: ChatExchangeStatusProps) => {
             <span
                 aria-hidden="true"
                 data-visible={isWaiting}
-                className="hidden size-2.5 rounded-full bg-mark data-[visible=true]:block motion-safe:animate-ping"
+                className="hidden size-2.5 rounded-full bg-accent data-[visible=true]:block motion-safe:animate-ping"
             />
             {text}
         </p>

@@ -25,7 +25,7 @@ const ChatQuestionFormAction = ({
                 ref={rescueRef}
                 type="button"
                 onClick={onStop}
-                className="flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-accent px-3 md:px-4 text-sm font-semibold"
+                className="flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-full border border-line px-3 text-sm font-medium md:px-4"
             >
                 <Square aria-hidden="true" className="size-3 fill-current" />
                 <span className="sr-only md:not-sr-only">{t('chat.stop')}</span>
@@ -39,7 +39,7 @@ const ChatQuestionFormAction = ({
             type="submit"
             disabled={isDisabled}
             aria-label={t('chat.send')}
-            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent disabled:opacity-50"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-50"
         >
             <ArrowUp aria-hidden="true" className="size-5" />
         </button>

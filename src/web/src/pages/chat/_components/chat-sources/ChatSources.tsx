@@ -21,16 +21,12 @@ const ChatSources = ({ exchange, sources }: ChatSourcesProps) => {
     return (
         <section
             aria-labelledby={titleId}
-            className="flex min-w-0 flex-col gap-3 border-t border-line pt-4 motion-safe:animate-rise xl:border-t-0 xl:pt-1"
+            className="flex min-w-0 flex-col gap-3 motion-safe:animate-rise"
         >
-            <div className="flex items-center gap-3">
-                <h3
-                    id={titleId}
-                    className="text-xs font-semibold tracking-widest text-muted uppercase"
-                >
+            <div className="flex items-center gap-2">
+                <h3 id={titleId} className="text-xs font-medium text-muted">
                     {t('sources.title')}
                 </h3>
-                <span aria-hidden="true" className="h-px flex-1 bg-line" />
                 <span
                     aria-hidden="true"
                     className="text-xs text-muted tabular-nums"

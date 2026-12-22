@@ -21,7 +21,7 @@ const CollectionsForm = () => {
                 type="button"
                 aria-expanded={fields.isOn}
                 onClick={fields.toggle}
-                className="flex min-h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold hover:bg-surface"
+                className="flex min-h-10 items-center gap-1.5 rounded-full px-2 text-sm font-medium hover:bg-soft"
             >
                 <Plus aria-hidden="true" className="size-4" />
                 {t('collections.new')}

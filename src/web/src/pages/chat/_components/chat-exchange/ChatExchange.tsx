@@ -36,12 +36,12 @@ const ChatExchange = ({
     return (
         <li
             ref={scrollRef}
-            className="flex scroll-mt-4 flex-col gap-4 not-first:last:min-h-[calc(100dvh-11rem)] motion-safe:animate-rise"
+            className="flex scroll-mt-4 flex-col gap-6 not-first:last:min-h-[calc(100dvh-11rem)] motion-safe:animate-rise"
         >
-            <h2 className="max-w-3xl border-l-4 border-mark pl-4 font-serif text-2xl leading-snug font-bold text-balance whitespace-pre-line md:text-3xl">
+            <h2 className="max-w-[85%] self-end rounded-xl bg-soft px-4 py-2.5 text-base leading-relaxed whitespace-pre-line">
                 {exchange.question}
             </h2>
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,44rem)_19rem] xl:gap-10">
+            <div className="flex min-w-0 flex-col gap-6">
                 <div className="flex min-w-0 flex-col gap-4">
                     <ChatSteps exchange={exchange} />
                     <ChatAnswer exchange={exchange} sources={sources} />
